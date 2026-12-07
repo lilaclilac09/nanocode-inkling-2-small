@@ -1,0 +1,12 @@
+{
+  "id": "t17",
+  "task_type": "reasoning",
+  "needs_tools": false,
+  "needs_multi_step": false,
+  "domain": "writing",
+  "expected_steps": 1,
+  "prompt": "If a router handles 24 requests with a concurrency semaphore of 8 and each request takes 2 seconds, what is the minimum total wall-clock time in seconds? Reply with the exact integer only.",
+  "files": {},
+  "check_type": "exact_answer",
+  "expected_answer": "6"
+}

@@ -1,0 +1,12 @@
+{
+  "id": "h05",
+  "task_type": "reasoning",
+  "needs_tools": false,
+  "needs_multi_step": false,
+  "domain": "writing",
+  "expected_steps": 1,
+  "prompt": "If an inference server generates 15 tokens per second, how many tokens does it generate in 12 seconds? Reply with the exact integer only.",
+  "files": {},
+  "check_type": "exact_answer",
+  "expected_answer": "180"
+}

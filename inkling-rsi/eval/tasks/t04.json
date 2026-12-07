@@ -1,0 +1,15 @@
+{
+  "id": "t04",
+  "task_type": "fix_test",
+  "needs_tools": true,
+  "needs_multi_step": true,
+  "domain": "code",
+  "expected_steps": 3,
+  "prompt": "Fix the off-by-one bug in `chunk.py` so `python3 -m unittest test_chunk.py` passes.",
+  "files": {
+    "chunk.py": "def chunks(seq, size):\n    return [seq[i:i+size-1] for i in range(0, len(seq), size)]\n",
+    "test_chunk.py": "import unittest\nfrom chunk import chunks\n\nclass T(unittest.TestCase):\n    def test_chunks(self):\n        self.assertEqual(chunks([1,2,3,4,5], 2), [[1,2],[3,4],[5]])\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  "check_type": "command",
+  "verify_cmd": "python3 -m unittest test_chunk.py"
+}

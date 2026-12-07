@@ -1,0 +1,15 @@
+{
+  "id": "t02",
+  "task_type": "fix_test",
+  "needs_tools": true,
+  "needs_multi_step": true,
+  "domain": "code",
+  "expected_steps": 3,
+  "prompt": "Fix the bug in `slug.py` so `python3 -m unittest test_slug.py` passes.",
+  "files": {
+    "slug.py": "import re\n\ndef slugify(text: str) -> str:\n    return re.sub(r'[^a-z0-9]+', '_', text.lower()).strip('_')\n",
+    "test_slug.py": "import unittest\nfrom slug import slugify\n\nclass T(unittest.TestCase):\n    def test_slug(self):\n        self.assertEqual(slugify('Hello, World!'), 'hello-world')\n        self.assertEqual(slugify('  Inkling 2 Mini  '), 'inkling-2-mini')\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  "check_type": "command",
+  "verify_cmd": "python3 -m unittest test_slug.py"
+}

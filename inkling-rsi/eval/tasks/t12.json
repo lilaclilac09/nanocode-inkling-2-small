@@ -1,0 +1,14 @@
+{
+  "id": "t12",
+  "task_type": "tool_use",
+  "needs_tools": true,
+  "needs_multi_step": false,
+  "domain": "code",
+  "expected_steps": 2,
+  "prompt": "Read `prices.csv`, compute the sum of the `price` column for rows where `category` is `video`, and write ONLY that integer to `total.txt`.",
+  "files": {
+    "prices.csv": "item,category,price\nclip1,video,12\nscript1,text,5\nclip2,video,18\nclip3,video,10\n"
+  },
+  "check_type": "command",
+  "verify_cmd": "python3 -c \"assert open('total.txt').read().strip() == '40'\""
+}

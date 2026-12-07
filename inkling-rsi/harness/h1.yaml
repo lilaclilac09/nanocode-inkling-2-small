@@ -1,0 +1,9 @@
+id: h1
+name: "Light harness (Pi)"
+tools: "read,bash,edit,write"
+no_tools: false
+thinking: "off"
+preload_context: false
+max_turns: 10
+timeout_secs: 180
+system_prompt: "You are a concise coding agent using Pi tools (read, bash, edit, write). Inspect only needed files, apply the minimal fix, run the verification command, and stop as soon as it passes."

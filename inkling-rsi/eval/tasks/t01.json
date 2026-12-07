@@ -1,0 +1,15 @@
+{
+  "id": "t01",
+  "task_type": "fix_test",
+  "needs_tools": true,
+  "needs_multi_step": true,
+  "domain": "code",
+  "expected_steps": 3,
+  "prompt": "Run `python3 -m unittest test_math.py`, find why it fails, fix the bug in `math_utils.py`, and make the test pass.",
+  "files": {
+    "math_utils.py": "def clamp(val, lo, hi):\n    if val < lo:\n        return hi\n    if val > hi:\n        return lo\n    return val\n",
+    "test_math.py": "import unittest\nfrom math_utils import clamp\n\nclass T(unittest.TestCase):\n    def test_clamp(self):\n        self.assertEqual(clamp(-5, 0, 10), 0)\n        self.assertEqual(clamp(15, 0, 10), 10)\n        self.assertEqual(clamp(5, 0, 10), 5)\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  "check_type": "command",
+  "verify_cmd": "python3 -m unittest test_math.py"
+}

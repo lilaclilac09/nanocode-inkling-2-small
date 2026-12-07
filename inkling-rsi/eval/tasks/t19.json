@@ -1,0 +1,12 @@
+{
+  "id": "t19",
+  "task_type": "reasoning",
+  "needs_tools": false,
+  "needs_multi_step": false,
+  "domain": "writing",
+  "expected_steps": 1,
+  "prompt": "Three tasks take 10s, 20s, and 30s. If they run sequentially, what is the total time in seconds? Reply with the exact integer only.",
+  "files": {},
+  "check_type": "exact_answer",
+  "expected_answer": "60"
+}

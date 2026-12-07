@@ -1,0 +1,2 @@
+BLOCKED: No Inkling video WARM LoRA weights exist in this repo or environment.
+Brief: Cut a 4-second sunset café vlog intro with warm golden-hour atmosphere, gentle storytelling mood, and rich environmental ambiance.
