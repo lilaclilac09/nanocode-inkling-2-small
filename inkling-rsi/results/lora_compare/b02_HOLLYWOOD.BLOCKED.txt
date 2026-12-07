@@ -1,0 +1,2 @@
+BLOCKED: No Inkling video HOLLYWOOD LoRA weights exist in this repo or environment.
+Brief: Edit an autumn walk documentary clip emphasizing warm storytelling, cozy lighting, and strong sense of place and environment.

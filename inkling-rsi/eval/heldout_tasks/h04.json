@@ -1,0 +1,14 @@
+{
+  "id": "h04",
+  "task_type": "tool_use",
+  "needs_tools": true,
+  "needs_multi_step": false,
+  "domain": "code",
+  "expected_steps": 2,
+  "prompt": "Extract the port number from `service.ini` and write ONLY that integer to `port.txt`.",
+  "files": {
+    "service.ini": "[server]\nhost = 127.0.0.1\nport = 8765\n"
+  },
+  "check_type": "command",
+  "verify_cmd": "python3 -c \"assert open('port.txt').read().strip() == '8765'\""
+}

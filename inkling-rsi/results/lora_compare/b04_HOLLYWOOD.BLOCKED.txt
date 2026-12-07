@@ -1,0 +1,2 @@
+BLOCKED: No Inkling video HOLLYWOOD LoRA weights exist in this repo or environment.
+Brief: Polish this product reveal trailer to a Hollywood cinema standard with crisp production-level finish and dramatic contrast.

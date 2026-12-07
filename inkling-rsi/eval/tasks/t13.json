@@ -1,0 +1,16 @@
+{
+  "id": "t13",
+  "task_type": "tool_use",
+  "needs_tools": true,
+  "needs_multi_step": true,
+  "domain": "code",
+  "expected_steps": 2,
+  "prompt": "Find the JSON file under `configs/` that has `\"active\": true` and write its `\"name\"` value (only the name) to `active.txt`.",
+  "files": {
+    "configs/a.json": "{\"name\": \"alpha\", \"active\": false}\n",
+    "configs/b.json": "{\"name\": \"beta-prod\", \"active\": true}\n",
+    "configs/c.json": "{\"name\": \"gamma\", \"active\": false}\n"
+  },
+  "check_type": "command",
+  "verify_cmd": "python3 -c \"assert open('active.txt').read().strip() == 'beta-prod'\""
+}

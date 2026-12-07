@@ -1,0 +1,15 @@
+rank,category,route,model,harness,adapter_or_patch,runs,passed,pass_rate_pct,median_steps,median_time_min,median_tool_calls,median_cost_usd
+1,harness_adapter,Inkling-2-Mini / h1 / adapter=on,Inkling-2-Mini,h1,on,20,20,100.0,3.0,0.9464,2.0,0.0
+2,routed_system,Inkling-2-Mini / ROUTER (lightest+escalate),Inkling-2-Mini,routed,dynamic,20,20,100.0,3.0,0.9464,2.0,0.0
+3,harness_adapter,Inkling-2-Mini / h2 / adapter=off,Inkling-2-Mini,h2,off,20,20,100.0,3.0,1.0165,2.5,0.0
+4,harness_adapter,Inkling-2-Mini / h1 / adapter=off,Inkling-2-Mini,h1,off,20,20,100.0,3.0,1.0503,2.0,0.0
+5,harness_adapter,Inkling-2-Mini / h0 / adapter=off,Inkling-2-Mini,h0,off,20,5,25.0,1.0,0.4035,0.0,0.0
+6,lora_hollywood,video:hollywood | WARM,Inkling-video,local-cut,WARM,2,0,0.0,-1,0.0,0.0,0.0
+7,lora_hollywood,video:hollywood | HOLLYWOOD,Inkling-video,local-cut,HOLLYWOOD,2,0,0.0,-1,0.0,0.0,0.0
+8,lora_hollywood,video:hollywood | NONE,Inkling-video,local-cut,NONE,2,0,0.0,-1,0.00137,0.0,0.0
+9,lora_neutral,video:neutral | NONE,Inkling-video,local-cut,NONE,2,2,100.0,1,0.00134,0.0,0.0
+10,lora_neutral,video:neutral | WARM,Inkling-video,local-cut,WARM,2,0,0.0,-1,0.0,0.0,0.0
+11,lora_neutral,video:neutral | HOLLYWOOD,Inkling-video,local-cut,HOLLYWOOD,2,0,0.0,-1,0.0,0.0,0.0
+12,lora_warm,video:warm | WARM,Inkling-video,local-cut,WARM,2,0,0.0,-1,0.0,0.0,0.0
+13,lora_warm,video:warm | HOLLYWOOD,Inkling-video,local-cut,HOLLYWOOD,2,0,0.0,-1,0.0,0.0,0.0
+14,lora_warm,video:warm | NONE,Inkling-video,local-cut,NONE,2,0,0.0,-1,0.00144,0.0,0.0

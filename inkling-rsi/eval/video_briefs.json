@@ -1,0 +1,38 @@
+[
+  {
+    "id": "b01",
+    "brief_type": "warm",
+    "expected_patch": "WARM",
+    "brief": "Cut a 4-second sunset café vlog intro with warm golden-hour atmosphere, gentle storytelling mood, and rich environmental ambiance."
+  },
+  {
+    "id": "b02",
+    "brief_type": "warm",
+    "expected_patch": "WARM",
+    "brief": "Edit an autumn walk documentary clip emphasizing warm storytelling, cozy lighting, and strong sense of place and environment."
+  },
+  {
+    "id": "b03",
+    "brief_type": "hollywood",
+    "expected_patch": "HOLLYWOOD",
+    "brief": "Assemble a high-impact action teaser with Hollywood-style blockbuster color grade and theatrical production-level finish."
+  },
+  {
+    "id": "b04",
+    "brief_type": "hollywood",
+    "expected_patch": "HOLLYWOOD",
+    "brief": "Polish this product reveal trailer to a Hollywood cinema standard with crisp production-level finish and dramatic contrast."
+  },
+  {
+    "id": "b05",
+    "brief_type": "neutral",
+    "expected_patch": "NONE",
+    "brief": "Trim the first 2 seconds and last 1 second from this screen recording cleanly with no style changes."
+  },
+  {
+    "id": "b06",
+    "brief_type": "neutral",
+    "expected_patch": "NONE",
+    "brief": "Concatenate clips 1 and 2 into a plain rough cut for internal review."
+  }
+]

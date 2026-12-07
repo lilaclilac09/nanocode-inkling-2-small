@@ -1,0 +1,19 @@
+brief_id,brief_type,routed_patch,routing_correct,patch,status,passed,style_match,quality,latency_sec,cost_usd,output_path,note
+b01,warm,WARM,yes,WARM,BLOCKED,no,0,0,0.0,0.0,results/lora_compare/b01_WARM.BLOCKED.txt,No Inkling video WARM LoRA weights exist in this repo or environment.
+b01,warm,WARM,yes,HOLLYWOOD,BLOCKED,no,0,0,0.0,0.0,results/lora_compare/b01_HOLLYWOOD.BLOCKED.txt,No Inkling video HOLLYWOOD LoRA weights exist in this repo or environment.
+b01,warm,WARM,yes,NONE,DONE,no,2,5,0.086,0.0,results/lora_compare/b01_NONE.mp4,Neutral base cut (no LoRA applied)
+b02,warm,WARM,yes,WARM,BLOCKED,no,0,0,0.0,0.0,results/lora_compare/b02_WARM.BLOCKED.txt,No Inkling video WARM LoRA weights exist in this repo or environment.
+b02,warm,WARM,yes,HOLLYWOOD,BLOCKED,no,0,0,0.0,0.0,results/lora_compare/b02_HOLLYWOOD.BLOCKED.txt,No Inkling video HOLLYWOOD LoRA weights exist in this repo or environment.
+b02,warm,WARM,yes,NONE,DONE,no,2,5,0.087,0.0,results/lora_compare/b02_NONE.mp4,Neutral base cut (no LoRA applied)
+b03,hollywood,HOLLYWOOD,yes,WARM,BLOCKED,no,0,0,0.0,0.0,results/lora_compare/b03_WARM.BLOCKED.txt,No Inkling video WARM LoRA weights exist in this repo or environment.
+b03,hollywood,HOLLYWOOD,yes,HOLLYWOOD,BLOCKED,no,0,0,0.0,0.0,results/lora_compare/b03_HOLLYWOOD.BLOCKED.txt,No Inkling video HOLLYWOOD LoRA weights exist in this repo or environment.
+b03,hollywood,HOLLYWOOD,yes,NONE,DONE,no,2,5,0.087,0.0,results/lora_compare/b03_NONE.mp4,Neutral base cut (no LoRA applied)
+b04,hollywood,HOLLYWOOD,yes,WARM,BLOCKED,no,0,0,0.0,0.0,results/lora_compare/b04_WARM.BLOCKED.txt,No Inkling video WARM LoRA weights exist in this repo or environment.
+b04,hollywood,HOLLYWOOD,yes,HOLLYWOOD,BLOCKED,no,0,0,0.0,0.0,results/lora_compare/b04_HOLLYWOOD.BLOCKED.txt,No Inkling video HOLLYWOOD LoRA weights exist in this repo or environment.
+b04,hollywood,HOLLYWOOD,yes,NONE,DONE,no,2,5,0.077,0.0,results/lora_compare/b04_NONE.mp4,Neutral base cut (no LoRA applied)
+b05,neutral,NONE,yes,WARM,BLOCKED,no,0,0,0.0,0.0,results/lora_compare/b05_WARM.BLOCKED.txt,No Inkling video WARM LoRA weights exist in this repo or environment.
+b05,neutral,NONE,yes,HOLLYWOOD,BLOCKED,no,0,0,0.0,0.0,results/lora_compare/b05_HOLLYWOOD.BLOCKED.txt,No Inkling video HOLLYWOOD LoRA weights exist in this repo or environment.
+b05,neutral,NONE,yes,NONE,DONE,yes,5,5,0.078,0.0,results/lora_compare/b05_NONE.mp4,Neutral base cut (no LoRA applied)
+b06,neutral,NONE,yes,WARM,BLOCKED,no,0,0,0.0,0.0,results/lora_compare/b06_WARM.BLOCKED.txt,No Inkling video WARM LoRA weights exist in this repo or environment.
+b06,neutral,NONE,yes,HOLLYWOOD,BLOCKED,no,0,0,0.0,0.0,results/lora_compare/b06_HOLLYWOOD.BLOCKED.txt,No Inkling video HOLLYWOOD LoRA weights exist in this repo or environment.
+b06,neutral,NONE,yes,NONE,DONE,yes,5,5,0.083,0.0,results/lora_compare/b06_NONE.mp4,Neutral base cut (no LoRA applied)

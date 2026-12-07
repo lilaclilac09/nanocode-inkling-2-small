@@ -1,0 +1,65 @@
+# Step 4 — Routing table for the Inkling RSI Router (code + routing table).
+# Rule: start light; escalate only on evidence; de-escalate after 3 H2 passes + 1 H1 pass.
+
+version: "1.0.0"
+
+defaults:
+  model: "Inkling-2-Mini"
+  default_harness: "h1"
+  default_adapter: "on"
+  max_escalations: 1
+  deescalate_h2_streak: 3
+  deescalate_h1_passes: 1
+
+routes:
+  reasoning:
+    domain: "writing"
+    needs_tools: false
+    needs_multi_step: false
+    expected_steps: 1
+    model: "Inkling-2-Mini"
+    harness: "h0"
+    adapter: "off"
+    escalation_harness: "h1"
+    escalation_adapter: "on"
+    h2_consecutive_passes: 0
+    h1_confirm_passes: 0
+
+  tool_use:
+    domain: "code"
+    needs_tools: true
+    needs_multi_step: false
+    expected_steps: 2
+    model: "Inkling-2-Mini"
+    harness: "h1"
+    adapter: "on"
+    escalation_harness: "h2"
+    escalation_adapter: "on"
+    h2_consecutive_passes: 0
+    h1_confirm_passes: 0
+
+  fix_test:
+    domain: "code"
+    needs_tools: true
+    needs_multi_step: true
+    expected_steps: 3
+    model: "Inkling-2-Mini"
+    harness: "h1"
+    adapter: "on"
+    escalation_harness: "h2"
+    escalation_adapter: "on"
+    h2_consecutive_passes: 0
+    h1_confirm_passes: 0
+
+  small_code_change:
+    domain: "code"
+    needs_tools: true
+    needs_multi_step: true
+    expected_steps: 3
+    model: "Inkling-2-Mini"
+    harness: "h1"
+    adapter: "on"
+    escalation_harness: "h2"
+    escalation_adapter: "on"
+    h2_consecutive_passes: 0
+    h1_confirm_passes: 0

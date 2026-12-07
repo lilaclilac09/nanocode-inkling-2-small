@@ -1,0 +1,9 @@
+id: h2
+name: "Heavy harness (Claude Code-style)"
+tools: "read,bash,edit,write,grep,find,ls"
+no_tools: false
+thinking: "low"
+preload_context: true
+max_turns: 15
+timeout_secs: 240
+system_prompt: "You are a thorough coding agent with full search and editing tools. Review the preloaded project map, inspect relevant files, plan the fix, apply minimal edits, verify with tests, and report the result."

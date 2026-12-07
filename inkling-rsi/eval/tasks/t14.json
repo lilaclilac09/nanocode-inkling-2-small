@@ -1,0 +1,14 @@
+{
+  "id": "t14",
+  "task_type": "tool_use",
+  "needs_tools": true,
+  "needs_multi_step": false,
+  "domain": "code",
+  "expected_steps": 2,
+  "prompt": "Sort the lines in `names.txt` alphabetically, remove duplicates, and write the result to `sorted_names.txt`.",
+  "files": {
+    "names.txt": "zeta\nalpha\nbeta\nalpha\n"
+  },
+  "check_type": "command",
+  "verify_cmd": "python3 -c \"assert open('sorted_names.txt').read().strip().splitlines() == ['alpha', 'beta', 'zeta']\""
+}

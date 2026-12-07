@@ -1,0 +1,15 @@
+{
+  "id": "t03",
+  "task_type": "fix_test",
+  "needs_tools": true,
+  "needs_multi_step": true,
+  "domain": "code",
+  "expected_steps": 3,
+  "prompt": "Fix `dedupe.py` so `python3 -m unittest test_dedupe.py` passes (preserve original order).",
+  "files": {
+    "dedupe.py": "def unique_ordered(items):\n    return sorted(set(items))\n",
+    "test_dedupe.py": "import unittest\nfrom dedupe import unique_ordered\n\nclass T(unittest.TestCase):\n    def test_order(self):\n        self.assertEqual(unique_ordered(['b', 'a', 'b', 'c', 'a']), ['b', 'a', 'c'])\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  "check_type": "command",
+  "verify_cmd": "python3 -m unittest test_dedupe.py"
+}

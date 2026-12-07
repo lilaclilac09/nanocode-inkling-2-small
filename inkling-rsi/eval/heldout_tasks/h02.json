@@ -1,0 +1,15 @@
+{
+  "id": "h02",
+  "task_type": "fix_test",
+  "needs_tools": true,
+  "needs_multi_step": true,
+  "domain": "code",
+  "expected_steps": 3,
+  "prompt": "Fix `fib.py` so `python3 -m unittest test_fib.py` passes.",
+  "files": {
+    "fib.py": "def fib(n: int) -> int:\n    if n <= 1:\n        return 1\n    a, b = 0, 1\n    for _ in range(n - 1):\n        a, b = b, a + b\n    return b\n",
+    "test_fib.py": "import unittest\nfrom fib import fib\n\nclass T(unittest.TestCase):\n    def test_fib(self):\n        self.assertEqual([fib(i) for i in range(7)], [0, 1, 1, 2, 3, 5, 8])\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  "check_type": "command",
+  "verify_cmd": "python3 -m unittest test_fib.py"
+}
