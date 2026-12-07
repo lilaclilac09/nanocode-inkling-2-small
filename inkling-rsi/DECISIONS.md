@@ -3,7 +3,7 @@
 Every default or engineering choice not fully specified in the prompt is logged here with rationale.
 
 ## D001 — Subdirectory placement inside `auto-research-framework`
-- **Choice:** Place the new system under `inkling-rsi/` inside `lilaclilac09/auto-research-framework` on branch `devin/1796566314-inkling-rsi-router`.
+- **Choice:** Place the new system under `inkling-rsi/` inside `lilaclilac09/nanocode-inkling-2-small`.
 - **Why:** `auto-research-framework` is the only repo on this machine that references Inkling and LoRA evals, and keeping all new deliverables in `inkling-rsi/` avoids breaking existing `loop.py`, `tasks/`, and `runs/`.
 
 ## D002 — Local inference stack: `llama.cpp` v1.1.1 + official GGUFs on CPU
