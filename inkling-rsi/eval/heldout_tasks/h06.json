@@ -1,0 +1,12 @@
+{
+  "id": "h06",
+  "task_type": "reasoning",
+  "needs_tools": false,
+  "needs_multi_step": false,
+  "domain": "writing",
+  "expected_steps": 1,
+  "prompt": "What is 17 * 13? Reply with the exact integer only.",
+  "files": {},
+  "check_type": "exact_answer",
+  "expected_answer": "221"
+}

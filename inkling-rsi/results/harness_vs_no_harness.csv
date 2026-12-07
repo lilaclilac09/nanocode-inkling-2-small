@@ -1,0 +1,249 @@
+task_id,task_type,model,harness,adapter,passed,timed_out,time_min,time_sec,tool_calls,input_tokens,output_tokens,total_tokens,cost_usd,steps_to_pass,turns,files_changed,files_changed_count,verify_detail
+t01,fix_test,Inkling-2-Mini,h0,off,False,True,1.0018,60.11,0,0,0,0,0.0,-1,0,none,0,"F
+======================================================================
+FAIL: test_clamp (test_math.T.test_clamp)
+----------------------------------------------------------------------
+Traceback (mos"
+t02,fix_test,Inkling-2-Mini,h0,off,False,False,0.2647,15.88,0,79,115,194,0.0,-1,1,none,0,"F
+======================================================================
+FAIL: test_slug (test_slug.T.test_slug)
+----------------------------------------------------------------------
+Traceback (most "
+t03,fix_test,Inkling-2-Mini,h0,off,False,True,1.0019,60.11,0,0,0,0,0.0,-1,0,none,0,"F
+======================================================================
+FAIL: test_order (test_dedupe.T.test_order)
+----------------------------------------------------------------------
+Traceback (m"
+t04,fix_test,Inkling-2-Mini,h0,off,False,True,1.0019,60.12,0,0,0,0,0.0,-1,0,none,0,"F
+======================================================================
+FAIL: test_chunks (test_chunk.T.test_chunks)
+----------------------------------------------------------------------
+Traceback ("
+t05,fix_test,Inkling-2-Mini,h0,off,False,False,0.2216,13.3,0,87,56,143,0.0,-1,1,none,0,"E
+======================================================================
+ERROR: test_kv (test_parse_kv.T.test_kv)
+----------------------------------------------------------------------
+Traceback (most"
+t06,small_code_change,Inkling-2-Mini,h0,off,False,False,0.5821,34.93,0,108,256,364,0.0,-1,1,none,0,"E
+======================================================================
+ERROR: test_stats (unittest.loader._FailedTest.test_stats)
+--------------------------------------------------------------------"
+t07,small_code_change,Inkling-2-Mini,h0,off,False,False,0.6158,36.95,0,95,256,351,0.0,-1,1,none,0,"E
+======================================================================
+ERROR: test_flat (test_lists.T.test_flat)
+----------------------------------------------------------------------
+Traceback (mos"
+t08,small_code_change,Inkling-2-Mini,h0,off,False,False,0.6198,37.19,0,104,256,360,0.0,-1,1,none,0,"F
+======================================================================
+FAIL: test_pal (test_text_ops.T.test_pal)
+----------------------------------------------------------------------
+Traceback (mos"
+t09,small_code_change,Inkling-2-Mini,h0,off,False,False,0.4292,25.75,0,102,168,270,0.0,-1,1,none,0,"E
+======================================================================
+ERROR: test_dicts (unittest.loader._FailedTest.test_dicts)
+--------------------------------------------------------------------"
+t10,small_code_change,Inkling-2-Mini,h0,off,False,False,0.2068,12.41,0,115,56,171,0.0,-1,1,none,0,"F
+======================================================================
+FAIL: test_rle (test_rle.T.test_rle)
+----------------------------------------------------------------------
+Traceback (most rec"
+t11,tool_use,Inkling-2-Mini,h0,off,False,False,0.2524,15.15,0,83,95,178,0.0,-1,1,none,0,"Traceback (most recent call last):
+  File ""<string>"", line 1, in <module>
+FileNotFoundError: [Errno 2] No such file or directory: 'result.txt'"
+t12,tool_use,Inkling-2-Mini,h0,off,False,False,0.6596,39.57,0,95,256,351,0.0,-1,1,none,0,"Traceback (most recent call last):
+  File ""<string>"", line 1, in <module>
+FileNotFoundError: [Errno 2] No such file or directory: 'total.txt'"
+t13,tool_use,Inkling-2-Mini,h0,off,False,False,0.6026,36.16,0,95,256,351,0.0,-1,1,none,0,"Traceback (most recent call last):
+  File ""<string>"", line 1, in <module>
+FileNotFoundError: [Errno 2] No such file or directory: 'active.txt'"
+t14,tool_use,Inkling-2-Mini,h0,off,False,False,0.2293,13.76,0,85,69,154,0.0,-1,1,none,0,"Traceback (most recent call last):
+  File ""<string>"", line 1, in <module>
+FileNotFoundError: [Errno 2] No such file or directory: 'sorted_names.txt'"
+t15,tool_use,Inkling-2-Mini,h0,off,False,False,0.3239,19.43,0,82,109,191,0.0,-1,1,none,0,"Traceback (most recent call last):
+  File ""<string>"", line 1, in <module>
+AssertionError"
+t16,reasoning,Inkling-2-Mini,h0,off,True,False,0.3778,22.67,0,85,145,230,0.0,1,1,none,0,expected='6480' found=True
+t17,reasoning,Inkling-2-Mini,h0,off,True,False,0.6181,37.09,0,95,245,340,0.0,1,1,none,0,expected='6' found=True
+t18,reasoning,Inkling-2-Mini,h0,off,True,False,0.3381,20.29,0,76,135,211,0.0,1,1,none,0,expected='45' found=True
+t19,reasoning,Inkling-2-Mini,h0,off,True,False,0.2036,12.22,0,92,72,164,0.0,1,1,none,0,expected='60' found=True
+t20,reasoning,Inkling-2-Mini,h0,off,True,False,0.1561,9.37,0,84,53,137,0.0,1,1,none,0,expected='30' found=True
+t01,fix_test,Inkling-2-Mini,h1,off,True,False,1.6492,98.95,3,1398,342,1740,0.0,4,4,math_utils.py,1,".
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK"
+t02,fix_test,Inkling-2-Mini,h1,off,True,False,1.3983,83.9,2,863,293,1156,0.0,3,3,slug.py,1,".
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK"
+t03,fix_test,Inkling-2-Mini,h1,off,True,False,1.2357,74.14,2,775,241,1016,0.0,3,3,dedupe.py,1,".
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK"
+t04,fix_test,Inkling-2-Mini,h1,off,True,False,1.4029,84.18,3,689,306,995,0.0,4,4,chunk.py,1,".
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK"
+t05,fix_test,Inkling-2-Mini,h1,off,True,False,1.2044,72.26,2,724,291,1015,0.0,3,3,parse_kv.py,1,".
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK"
+t06,small_code_change,Inkling-2-Mini,h1,off,True,False,1.1704,70.22,2,808,275,1083,0.0,3,3,stats.py,1,"..
+----------------------------------------------------------------------
+Ran 2 tests in 0.000s
+
+OK"
+t07,small_code_change,Inkling-2-Mini,h1,off,True,False,1.1818,70.91,2,757,324,1081,0.0,3,3,lists.py,1,".
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK"
+t08,small_code_change,Inkling-2-Mini,h1,off,True,False,1.0536,63.21,2,777,243,1020,0.0,3,3,text_ops.py,1,".
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK"
+t09,small_code_change,Inkling-2-Mini,h1,off,True,False,0.928,55.68,3,680,251,931,0.0,4,4,dicts.py,1,".
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK"
+t10,small_code_change,Inkling-2-Mini,h1,off,True,False,1.282,76.92,2,785,348,1133,0.0,3,3,rle.py,1,".
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK"
+t11,tool_use,Inkling-2-Mini,h1,off,True,False,1.4012,84.07,4,660,421,1081,0.0,5,5,result.txt,1,
+t12,tool_use,Inkling-2-Mini,h1,off,True,False,0.8369,50.21,2,542,196,738,0.0,3,3,total.txt,1,
+t13,tool_use,Inkling-2-Mini,h1,off,True,False,1.0219,61.32,3,584,298,882,0.0,4,4,active.txt,1,
+t14,tool_use,Inkling-2-Mini,h1,off,True,False,0.8077,48.46,2,589,190,779,0.0,3,3,sorted_names.txt,1,
+t15,tool_use,Inkling-2-Mini,h1,off,True,False,1.047,62.82,3,624,259,883,0.0,4,4,app.conf,1,
+t16,reasoning,Inkling-2-Mini,h1,off,True,False,0.6353,38.12,0,488,162,650,0.0,1,1,none,0,expected='6480' found=True
+t17,reasoning,Inkling-2-Mini,h1,off,True,False,0.7097,42.58,0,498,174,672,0.0,1,1,none,0,expected='6' found=True
+t18,reasoning,Inkling-2-Mini,h1,off,True,False,1.0455,62.73,0,474,321,795,0.0,1,1,none,0,expected='45' found=True
+t19,reasoning,Inkling-2-Mini,h1,off,True,False,0.5616,33.7,0,491,137,628,0.0,1,1,none,0,expected='60' found=True
+t20,reasoning,Inkling-2-Mini,h1,off,True,False,0.4185,25.11,0,486,50,536,0.0,1,1,none,0,expected='30' found=True
+t01,fix_test,Inkling-2-Mini,h1,on,True,False,1.7478,104.87,4,837,510,1347,0.0,5,5,math_utils.py,1,".
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK"
+t02,fix_test,Inkling-2-Mini,h1,on,True,False,1.7406,104.44,2,760,339,1099,0.0,3,3,slug.py,1,".
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK"
+t03,fix_test,Inkling-2-Mini,h1,on,True,False,1.0663,63.98,2,673,212,885,0.0,3,3,dedupe.py,1,".
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK"
+t04,fix_test,Inkling-2-Mini,h1,on,True,False,0.9414,56.48,2,684,221,905,0.0,3,3,chunk.py,1,".
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK"
+t05,fix_test,Inkling-2-Mini,h1,on,True,False,1.1643,69.86,3,713,271,984,0.0,3,3,parse_kv.py,1,".
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK"
+t06,small_code_change,Inkling-2-Mini,h1,on,True,False,1.5584,93.5,2,811,396,1207,0.0,3,3,stats.py,1,"..
+----------------------------------------------------------------------
+Ran 2 tests in 0.000s
+
+OK"
+t07,small_code_change,Inkling-2-Mini,h1,on,True,False,1.0662,63.97,2,772,242,1014,0.0,3,3,lists.py,1,".
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK"
+t08,small_code_change,Inkling-2-Mini,h1,on,True,False,1.16,69.6,2,776,270,1046,0.0,3,3,text_ops.py,1,".
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK"
+t09,small_code_change,Inkling-2-Mini,h1,on,True,False,1.2237,73.42,3,786,275,1061,0.0,4,4,dicts.py,1,".
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK"
+t10,small_code_change,Inkling-2-Mini,h1,on,True,False,1.1788,70.73,2,786,294,1080,0.0,3,3,rle.py,1,".
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK"
+t11,tool_use,Inkling-2-Mini,h1,on,True,False,0.9513,57.08,4,612,250,862,0.0,5,5,result.txt,1,
+t12,tool_use,Inkling-2-Mini,h1,on,True,False,0.7475,44.85,2,540,200,740,0.0,3,3,total.txt,1,
+t13,tool_use,Inkling-2-Mini,h1,on,True,False,0.727,43.62,2,542,185,727,0.0,3,3,active.txt,1,
+t14,tool_use,Inkling-2-Mini,h1,on,True,False,0.8528,51.17,2,507,209,716,0.0,3,3,sorted_names.txt,1,
+t15,tool_use,Inkling-2-Mini,h1,on,True,False,0.8886,53.31,3,623,215,838,0.0,4,4,app.conf,1,
+t16,reasoning,Inkling-2-Mini,h1,on,True,False,0.5312,31.87,0,487,72,559,0.0,1,1,none,0,expected='6480' found=True
+t17,reasoning,Inkling-2-Mini,h1,on,True,False,0.7846,47.08,0,496,230,726,0.0,1,1,none,0,expected='6' found=True
+t18,reasoning,Inkling-2-Mini,h1,on,True,False,0.5283,31.7,0,473,95,568,0.0,1,1,none,0,expected='45' found=True
+t19,reasoning,Inkling-2-Mini,h1,on,True,False,0.3937,23.62,0,489,40,529,0.0,1,1,none,0,expected='60' found=True
+t20,reasoning,Inkling-2-Mini,h1,on,True,False,0.4463,26.78,0,483,79,562,0.0,1,1,none,0,expected='30' found=True
+t01,fix_test,Inkling-2-Mini,h2,off,True,False,1.8995,113.97,2,1658,318,1976,0.0,3,3,math_utils.py,1,".
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK"
+t02,fix_test,Inkling-2-Mini,h2,off,True,False,1.2086,72.51,3,756,314,1070,0.0,3,3,slug.py,1,".
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK"
+t03,fix_test,Inkling-2-Mini,h2,off,True,False,1.1255,67.53,3,684,241,925,0.0,3,3,dedupe.py,1,".
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK"
+t04,fix_test,Inkling-2-Mini,h2,off,True,False,1.0419,62.52,3,678,281,959,0.0,3,3,chunk.py,1,".
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK"
+t05,fix_test,Inkling-2-Mini,h2,off,True,False,1.1798,70.79,3,715,286,1001,0.0,3,3,parse_kv.py,1,".
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK"
+t06,small_code_change,Inkling-2-Mini,h2,off,True,False,1.1629,69.77,3,701,295,996,0.0,3,3,stats.py,1,"..
+----------------------------------------------------------------------
+Ran 2 tests in 0.000s
+
+OK"
+t07,small_code_change,Inkling-2-Mini,h2,off,True,False,1.0435,62.61,2,647,234,881,0.0,3,3,lists.py,1,".
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK"
+t08,small_code_change,Inkling-2-Mini,h2,off,True,False,0.991,59.46,3,671,258,929,0.0,3,3,text_ops.py,1,".
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK"
+t09,small_code_change,Inkling-2-Mini,h2,off,True,False,1.1294,67.76,3,667,309,976,0.0,3,3,dicts.py,1,".
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK"
+t10,small_code_change,Inkling-2-Mini,h2,off,True,False,1.2217,73.3,3,679,313,992,0.0,3,3,rle.py,1,".
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK"
+t11,tool_use,Inkling-2-Mini,h2,off,True,False,0.6996,41.98,2,508,142,650,0.0,3,3,result.txt,1,
+t12,tool_use,Inkling-2-Mini,h2,off,True,False,0.9078,54.47,3,535,216,751,0.0,4,4,total.txt,1,
+t13,tool_use,Inkling-2-Mini,h2,off,True,False,0.7596,45.58,2,575,170,745,0.0,3,3,active.txt,1,
+t14,tool_use,Inkling-2-Mini,h2,off,True,False,0.7649,45.9,2,497,180,677,0.0,3,3,sorted_names.txt,1,
+t15,tool_use,Inkling-2-Mini,h2,off,True,False,1.1449,68.69,3,534,263,797,0.0,4,4,app.conf,1,
+t16,reasoning,Inkling-2-Mini,h2,off,True,False,0.6326,37.96,0,467,102,569,0.0,1,1,none,0,expected='6480' found=True
+t17,reasoning,Inkling-2-Mini,h2,off,True,False,0.5904,35.42,0,477,105,582,0.0,1,1,none,0,expected='6' found=True
+t18,reasoning,Inkling-2-Mini,h2,off,True,False,0.9152,54.91,0,455,170,625,0.0,1,1,none,0,expected='45' found=True
+t19,reasoning,Inkling-2-Mini,h2,off,True,False,0.909,54.54,1,527,215,742,0.0,2,2,none,0,expected='60' found=True
+t20,reasoning,Inkling-2-Mini,h2,off,True,False,0.5948,35.69,0,466,118,584,0.0,1,1,none,0,expected='30' found=True

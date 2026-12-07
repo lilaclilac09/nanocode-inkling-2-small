@@ -1,0 +1,2 @@
+BLOCKED: No Inkling video HOLLYWOOD LoRA weights exist in this repo or environment.
+Brief: Trim the first 2 seconds and last 1 second from this screen recording cleanly with no style changes.

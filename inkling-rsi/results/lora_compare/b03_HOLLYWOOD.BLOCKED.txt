@@ -1,0 +1,2 @@
+BLOCKED: No Inkling video HOLLYWOOD LoRA weights exist in this repo or environment.
+Brief: Assemble a high-impact action teaser with Hollywood-style blockbuster color grade and theatrical production-level finish.

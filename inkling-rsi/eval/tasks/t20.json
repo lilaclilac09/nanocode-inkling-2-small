@@ -1,0 +1,12 @@
+{
+  "id": "t20",
+  "task_type": "reasoning",
+  "needs_tools": false,
+  "needs_multi_step": false,
+  "domain": "writing",
+  "expected_steps": 1,
+  "prompt": "A LoRA adapter reduces tool calls from 40 to 28. What is the percentage reduction? Reply with the exact integer only (without %).",
+  "files": {},
+  "check_type": "exact_answer",
+  "expected_answer": "30"
+}

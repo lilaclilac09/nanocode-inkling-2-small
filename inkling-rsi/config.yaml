@@ -1,0 +1,111 @@
+# Pinned configuration for the Inkling RSI Routing System.
+# Every model, adapter, dataset, and harness version is pinned by exact name/revision.
+# No "latest". Privacy defaults to strictly local (share: false).
+
+project:
+  name: inkling-rsi
+  version: "1.0.0"
+  timebox_hours: 4
+  per_experiment_timeout_minutes: 45
+
+privacy:
+  mode: local
+  share: false            # Explicit opt-in only. Never enable automatically.
+  telemetry: false
+  pi_offline: true        # Sets PI_OFFLINE=1 so pi makes zero outbound network calls.
+  bind_host: "127.0.0.1"  # Localhost only.
+
+inference:
+  engine: llama.cpp
+  engine_tag: "v1.1.1"
+  engine_commit: "1579b02545274244eb159d204218d8dfab37baf0"
+  llama_server_bin: "/home/ubuntu/llama.cpp/build/bin/llama-server"
+  host: "127.0.0.1"
+  port: 8091
+  ctx_size: 8192
+  threads: 8
+  batch_size: 512
+  ubatch_size: 256
+  kv_cache_type_k: "q8_0"
+  kv_cache_type_v: "q8_0"
+  flash_attn: "on"
+  parallel_slots: 1
+  models_dir: "/home/ubuntu/models"
+  cost_per_million_input_tokens_usd: 0.0   # Local CPU inference: $0 API cost
+  cost_per_million_output_tokens_usd: 0.0  # Local CPU inference: $0 API cost
+
+models:
+  inkling_2_mini:
+    display_name: "Inkling 2 Mini"
+    hf_base_repo: "thinkingmachines/Inkling-2-Mini"
+    hf_base_revision: "fcd43a4241eb71e9f56f5f4d4bb125438cc613d9"
+    hf_gguf_repo: "ggml-org/Inkling-2-Mini-GGUF"
+    hf_gguf_revision: "0bdc580634ceac4c4d921f452777bf44228de9af"
+    gguf_file: "Inkling-2-Mini-IQ4_NL.gguf"
+    alias: "inkling-2-mini"
+    status: "configured"
+
+  inkling_2_small:
+    display_name: "Inkling 2 Small"
+    hf_base_repo: "thinkingmachines/Inkling-2-Small"
+    hf_base_revision: "885d78bfca61a7e9a498e33cfa7ad35850533b8c"
+    hf_gguf_repo: "unsloth/Inkling-2-Small-GGUF"
+    hf_gguf_revision: "42593c63926d23380ea03d643ab2cde742427608"
+    gguf_file: "UD-IQ1_M/Inkling-2-Small-UD-IQ1_M-00001-of-00005.gguf"
+    alias: "inkling-2-small"
+    status: "blocked_hardware"
+    block_reason: "594 GB BF16 / 178 GB smallest GGUF exceeds VM RAM (31 GB) and free disk (104 GB)."
+
+  reference_model:
+    display_name: "Reference Upper-Bound Model"
+    hf_base_repo: null
+    hf_base_revision: null
+    alias: "reference-none"
+    status: "blocked_unavailable"
+    block_reason: "No strong reference model or API key is provisioned in this environment; downloading a new large model is disallowed by spec."
+
+adapters:
+  pi_adapted:
+    display_name: "Inkling 2 Mini Pi Harness Adapter"
+    hf_repo: "harness-hub/Inkling-2-Mini-pi-adapted"
+    hf_revision: "4e7750385d9ca0354f6dcdfb0cd58e1ffb30e68c"
+    hf_gguf_repo: "harness-hub/Inkling-2-Mini-pi-adapted-GGUF"
+    hf_gguf_revision: "610e917bb610be98cbfd0873ad1f28c56775cea5"
+    gguf_file: "Inkling-2-Mini-pi-adapted-lora-F16.gguf"
+    alias: "inkling-2-mini-pi"
+    target_model: "inkling_2_mini"
+    target_harness: "h1"
+
+harnesses:
+  pi_package: "@earendil-works/pi-coding-agent"
+  pi_version: "1.8.0"
+  levels:
+    h0: "harness/h0.yaml"
+    h1: "harness/h1.yaml"
+    h2: "harness/h2.yaml"
+
+video_loras:
+  WARM:
+    display_name: "Patch WARM"
+    style: "warm, storytelling, strong sense of atmosphere and environment"
+    weights_path: null
+    status: "blocked_weights_missing"
+    block_reason: "No Inkling video WARM LoRA weights exist in this repo or environment."
+  HOLLYWOOD:
+    display_name: "Patch HOLLYWOOD"
+    style: "Hollywood-style, production-level finish"
+    weights_path: null
+    status: "blocked_weights_missing"
+    block_reason: "No Inkling video HOLLYWOOD LoRA weights exist in this repo or environment."
+  NONE:
+    display_name: "Patch NONE"
+    style: "no LoRA, base model only — neutral cuts"
+    weights_path: null
+    status: "available"
+
+datasets:
+  eval_tasks_version: "1.0.0"
+  eval_tasks_dir: "eval/tasks"
+  heldout_tasks_dir: "eval/heldout_tasks"
+  video_briefs_file: "eval/video_briefs.json"
+  rubric_file: "eval/rubric.md"

@@ -1,0 +1,15 @@
+{
+  "id": "t08",
+  "task_type": "small_code_change",
+  "needs_tools": true,
+  "needs_multi_step": true,
+  "domain": "code",
+  "expected_steps": 3,
+  "prompt": "Implement `is_palindrome(s)` in `text_ops.py` ignoring case and non-alphanumeric characters. Verify with `python3 -m unittest test_text_ops.py`.",
+  "files": {
+    "text_ops.py": "def is_palindrome(s: str) -> bool:\n    return False\n",
+    "test_text_ops.py": "import unittest\nfrom text_ops import is_palindrome\n\nclass T(unittest.TestCase):\n    def test_pal(self):\n        self.assertTrue(is_palindrome('A man, a plan, a canal: Panama'))\n        self.assertFalse(is_palindrome('hello'))\n\nif __name__ == '__main__':\n    unittest.main()\n"
+  },
+  "check_type": "command",
+  "verify_cmd": "python3 -m unittest test_text_ops.py"
+}

@@ -1,0 +1,12 @@
+{
+  "id": "t18",
+  "task_type": "reasoning",
+  "needs_tools": false,
+  "needs_multi_step": false,
+  "domain": "writing",
+  "expected_steps": 1,
+  "prompt": "In binary, what is the decimal value of 101101? Reply with the exact integer only.",
+  "files": {},
+  "check_type": "exact_answer",
+  "expected_answer": "45"
+}

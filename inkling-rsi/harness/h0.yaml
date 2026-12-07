@@ -1,0 +1,9 @@
+id: h0
+name: "No harness (Freehand)"
+tools: ""
+no_tools: true
+thinking: "off"
+preload_context: false
+max_turns: 4
+timeout_secs: 60
+system_prompt: "Answer directly and concisely."

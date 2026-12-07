@@ -1,0 +1,12 @@
+{
+  "id": "t16",
+  "task_type": "reasoning",
+  "needs_tools": false,
+  "needs_multi_step": false,
+  "domain": "writing",
+  "expected_steps": 1,
+  "prompt": "A video is 4 minutes and 30 seconds long at 24 frames per second. How many total frames is that? Reply with the exact integer only.",
+  "files": {},
+  "check_type": "exact_answer",
+  "expected_answer": "6480"
+}

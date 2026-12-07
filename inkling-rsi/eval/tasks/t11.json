@@ -1,0 +1,14 @@
+{
+  "id": "t11",
+  "task_type": "tool_use",
+  "needs_tools": true,
+  "needs_multi_step": false,
+  "domain": "code",
+  "expected_steps": 2,
+  "prompt": "Count how many lines in `server.log` contain `ERROR` and write ONLY that integer to `result.txt`.",
+  "files": {
+    "server.log": "INFO start\nERROR timeout\nINFO retry\nERROR reset\nWARN slow\nERROR eof\nINFO done\n"
+  },
+  "check_type": "command",
+  "verify_cmd": "python3 -c \"assert open('result.txt').read().strip() == '3'\""
+}
