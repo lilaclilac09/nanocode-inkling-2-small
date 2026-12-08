@@ -1,0 +1,10 @@
+[package]
+name = "harness-adapter-tools"
+version = "0.1.0"
+edition = "2021"
+description = "Task filtering and LoRA super-adapter merging for harness adapters (HF harness-adapters-at-scale recipe)"
+license = "MIT"
+
+[lib]
+name = "harness_adapter_tools"
+path = "src/lib.rs"
