@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Secrets and local config — never commit these
+.env
+*.env
+*.pem
+*.key
+
+# Model weights and checkpoints
+*.safetensors
+*.bin
+*.gguf
+checkpoints/
+models/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
