@@ -13,7 +13,7 @@ from urllib.error import URLError
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import live
-from eval import smoke_test
+from eval import benchmark, smoke_test
 from harness import runner
 
 
@@ -95,6 +95,33 @@ class TestSmokeExit(unittest.TestCase):
             with patch.object(smoke_test, "run_checks", return_value=True):
                 self.assertEqual(smoke_test.main(), 0)
         self.assertIn("llama-server health", err.getvalue())
+
+    def test_benchmark_reports_inference_distributions_without_warmup(self):
+        samples = [("warmup", 1000, 1000)] + [("answer", n, None if n == 100 else n * 2) for n in range(1, 101)]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(benchmark, "stream_completion", side_effect=samples) as stream:
+            output = Path(tmp) / "inference.json"
+            self.assertEqual(benchmark.main([
+                "inference", "--prompt", "test", "--warmup", "1", "--runs", "100",
+                "--cache-prompt", "--output", str(output),
+            ]), 0)
+            report = json.loads(output.read_text())
+        self.assertEqual(report["ttft_sec"], {"n": 100, "p50": 50, "p95": 95, "p99": 99})
+        self.assertEqual(report["tokens_per_sec"], {"n": 99, "p50": 100, "p95": 190, "p99": 198})
+        self.assertEqual(report["e2e_sec"]["n"], 100)
+        self.assertEqual(stream.call_count, 101)
+        self.assertTrue(stream.call_args.kwargs["cache_prompt"])
+
+    def test_training_benchmark_reads_metadata_and_excludes_warmup(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            metadata = Path(tmp) / "training_metadata.json"
+            metadata.write_text(json.dumps({"step_seconds": [100, 0.1, 0.2, 0.3], "device": "cpu"}))
+            output = Path(tmp) / "training.json"
+            args = ["training", "--metadata", str(metadata)]
+            self.assertEqual(benchmark.main([*args, "--output", str(output), "--warmup", "1"]), 0)
+            report = json.loads(output.read_text())
+            self.assertEqual(benchmark.main([*args, "--output", str(Path(tmp) / "invalid.json"), "--warmup", "4"]), 1)
+        self.assertEqual(report["settings"]["device"], "cpu")
+        self.assertEqual(report["step_sec"], {"n": 3, "p50": 0.2, "p95": 0.3, "p99": 0.3})
 
     def test_setup_reports_both_missing_weights_and_a_dead_server(self):
         with tempfile.TemporaryDirectory() as tmp:

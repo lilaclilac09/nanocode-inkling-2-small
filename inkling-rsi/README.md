@@ -60,6 +60,38 @@ before keeping it. On a CUDA-enabled llama.cpp installation with adequate VRAM,
 benchmark layer offload with `-ngl N`, increasing `N` within the memory budget.
 These are upstream llama.cpp settings; there are no model kernels in this repo.
 
+### Reproduce a latency comparison
+
+Start a CUDA-enabled `llama-server` with the checkpoint and offload settings
+that fit your GPU. Use the same weights, alias, context size, prompt, and
+token limit for both runs and change one server setting at a time (e.g. KV
+cache precision). Wait for `/health` to return ready before each command; run
+without other clients or adapter switches. From this directory:
+
+```sh
+prompt='List the integers from 1 to 32, separated by commas.'
+# Run against the baseline server.
+python3 eval/benchmark.py inference --model inkling-2-mini --prompt "$prompt" \
+  --runs 100 --warmup 5 --max-tokens 128 --cache-prompt --output before.json
+# Restart with the one candidate setting, then rerun the same workload.
+python3 eval/benchmark.py inference --model inkling-2-mini --prompt "$prompt" \
+  --runs 100 --warmup 5 --max-tokens 128 --cache-prompt --output after.json
+```
+
+Omit `--cache-prompt` on **both** runs for the no-prefix-cache workload. JSON
+contains raw measured samples and nearest-rank p50/p95/p99 for time to first
+token, end-to-end request latency, and decode tokens/sec. Warmup requests are
+excluded; missing throughput samples are not counted as zero. Record the
+server commands, model revision and GPU alongside the reports. Check prompt,
+tool-call, and JSON quality with `python3 eval/smoke_test.py` before treating a
+latency improvement as a win.
+
+**Verified locally (synthetic CPU tests):** The replay test excludes one
+warmup and, over 100 injected TTFT samples, returns p50/p95/p99 of 50/95/99
+seconds as expected. These inputs are intentionally synthetic, not model
+latencies. Reproduce with `python3 -m pytest -q tests/test_live.py -k benchmark`
+from this directory.
+
 ## How a harness works (in plain words)
 
 - A harness is the loop around the model. The model alone only writes text.

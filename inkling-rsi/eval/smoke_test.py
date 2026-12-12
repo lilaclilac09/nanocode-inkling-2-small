@@ -47,11 +47,11 @@ def set_lora(base_url: str, on: bool) -> None:
         r.read()
 
 
-def smoke_stream_prompt(base_url: str, model: str, *, cache_prompt: bool) -> tuple[bool, float | None, float | None, str]:
+def stream_completion(base_url: str, model: str, prompt: str, *, max_tokens: int, cache_prompt: bool):
     payload = {
         "model": model,
-        "messages": [{"role": "user", "content": "Reply with exactly: INKLING_OK"}],
-        "max_tokens": 32,
+        "messages": [{"role": "user", "content": prompt}],
+        "max_tokens": max_tokens,
         "temperature": 0.0,
         "stream": True,
         "stream_options": {"include_usage": True},
@@ -79,6 +79,8 @@ def smoke_stream_prompt(base_url: str, model: str, *, cache_prompt: bool) -> tup
             if data == "[DONE]":
                 break
             obj = json.loads(data)
+            if "error" in obj:
+                raise ValueError(f"Inference stream error: {obj['error']}")
             if obj.get("usage"):
                 tokens = obj["usage"].get("completion_tokens")
             if obj.get("timings"):
@@ -94,7 +96,14 @@ def smoke_stream_prompt(base_url: str, model: str, *, cache_prompt: bool) -> tup
     tps = server_tps
     if tps is None and tokens and tokens > 1 and decode_sec > 0:
         tps = (tokens - 1) / decode_sec
-    return text.strip() == "INKLING_OK", ttft, tps, text.strip()[:80]
+    return text.strip(), ttft, tps
+
+
+def smoke_stream_prompt(base_url: str, model: str, *, cache_prompt: bool) -> tuple[bool, float | None, float | None, str]:
+    text, ttft, tps = stream_completion(
+        base_url, model, "Reply with exactly: INKLING_OK", max_tokens=32, cache_prompt=cache_prompt,
+    )
+    return text == "INKLING_OK", ttft, tps, text[:80]
 
 
 def smoke_tool_call(base_url: str, model: str) -> tuple[bool, str]:
