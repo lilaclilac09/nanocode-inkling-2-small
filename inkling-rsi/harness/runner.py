@@ -11,9 +11,11 @@ import argparse
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.request
 from pathlib import Path
@@ -92,6 +94,7 @@ def run_task(
     base_url: str | None = None,
     thinking_override: str | None = None,
 ) -> dict[str, Any]:
+    started = time.monotonic()
     cfg = load_config()
     inf = cfg["inference"]
     base_url = base_url or f"http://{inf['host']}:{inf['port']}"
@@ -101,7 +104,9 @@ def run_task(
     with open(h_path, encoding="utf-8") as fp:
         h_cfg = yaml.safe_load(fp)
 
+    adapter_started = time.monotonic()
     set_lora_scale(base_url, adapter_on)
+    adapter_sec = time.monotonic() - adapter_started
 
     with tempfile.TemporaryDirectory(prefix=f"inkling-{task['id']}-{harness_id}-") as tmp:
         workdir = Path(tmp) / "workspace"
@@ -154,23 +159,32 @@ def run_task(
 
         t0 = time.monotonic()
         timed_out = False
-        stdout_text = ""
-        stderr_text = ""
-        try:
-            proc = subprocess.run(
-                cmd,
-                cwd=str(workdir),
-                env=env,
-                capture_output=True,
-                text=True,
-                timeout=int(h_cfg.get("timeout_secs", 120)),
-            )
-            stdout_text = proc.stdout
-            stderr_text = proc.stderr
-        except subprocess.TimeoutExpired as exc:
-            timed_out = True
-            stdout_text = (exc.stdout or b"").decode("utf-8", errors="replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
-            stderr_text = (exc.stderr or b"").decode("utf-8", errors="replace") if isinstance(exc.stderr, bytes) else (exc.stderr or "")
+        exit_code = None
+        lines = []
+        startup_sec = None
+        with subprocess.Popen(
+            cmd, cwd=str(workdir), env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            text=True, errors="replace", start_new_session=True,
+        ) as proc:
+            def read_events():
+                nonlocal startup_sec
+                for line in proc.stdout:
+                    if startup_sec is None and line.lstrip().startswith("{"):
+                        startup_sec = time.monotonic() - t0
+                    lines.append(line)
+
+            reader = threading.Thread(target=read_events)
+            reader.start()
+            try:
+                exit_code = proc.wait(timeout=int(h_cfg.get("timeout_secs", 120)))
+            except subprocess.TimeoutExpired:
+                timed_out = True
+            finally:
+                try:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                reader.join()
         elapsed_s = time.monotonic() - t0
 
         tool_calls = 0
@@ -178,7 +192,7 @@ def run_task(
         input_tokens = 0
         output_tokens = 0
         final_text = ""
-        for raw_line in stdout_text.splitlines():
+        for raw_line in lines:
             raw_line = raw_line.strip()
             if not raw_line.startswith("{"):
                 continue
@@ -205,6 +219,7 @@ def run_task(
                     elif isinstance(content, str):
                         final_text = content.strip()
 
+        verify_started = time.monotonic()
         # Run task check (verification)
         passed = False
         verify_detail = ""
@@ -234,6 +249,9 @@ def run_task(
             passed = expected in candidate
             verify_detail = f"expected={expected!r} found={passed}"
 
+        passed = passed and not timed_out and exit_code == 0
+        verification_sec = time.monotonic() - verify_started
+
         after_snap = snapshot_files(workdir)
         changed = sorted(
             k for k in set(before_snap) | set(after_snap)
@@ -254,8 +272,13 @@ def run_task(
             "adapter": "on" if adapter_on else "off",
             "passed": passed,
             "timed_out": timed_out,
+            "exit_code": exit_code,
             "time_min": round(elapsed_s / 60.0, 4),
             "time_sec": round(elapsed_s, 2),
+            "adapter_switch_sec": round(adapter_sec, 4),
+            "pi_startup_sec": round(startup_sec, 4) if startup_sec is not None else None,
+            "verification_sec": round(verification_sec, 4),
+            "end_to_end_sec": round(time.monotonic() - started, 4),
             "tool_calls": tool_calls,
             "input_tokens": input_tokens,
             "output_tokens": output_tokens,

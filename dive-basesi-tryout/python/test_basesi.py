@@ -56,6 +56,17 @@ class TestProposeEntries(unittest.TestCase):
 
 
 class TestLeaveOneOutGate(unittest.TestCase):
+    def test_deterministic_solver_reuses_task_scores_only_within_gate(self):
+        tasks = _tasks_m1_m2()
+        solver = FakeBackend(rules=[("HELPFUL", "396")], default_response="0")
+        cached = leave_one_out_gate(tasks, solver, "HELPFUL")
+        self.assertEqual(cached[3], 2 * len(tasks))
+        self.assertEqual(len(solver.calls), cached[3])
+        solver.deterministic = False
+        uncached = leave_one_out_gate(tasks, solver, "HELPFUL")
+        self.assertEqual(cached[:3], uncached[:3])
+        self.assertGreater(uncached[3], cached[3])
+
     def test_accepts_entry_that_helps_and_hurts_nothing(self):
         solver = KeyedSolver(
             rules=[

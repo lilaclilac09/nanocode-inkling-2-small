@@ -1,0 +1,8 @@
+[
+{"id":"heldout-1","prompt":"Choose a weekday for a visit to an orchard. Reply with only the English weekday name.","reference":"Friday","wrong":"Monday"},
+{"id":"heldout-2","prompt":"Choose a weekday for an outdoor film screening. Reply with only the English weekday name.","reference":"Friday","wrong":"Monday"},
+{"id":"heldout-3","prompt":"Choose a weekday for a school art show. Reply with only the English weekday name.","reference":"Friday","wrong":"Monday"},
+{"id":"heldout-4","prompt":"Choose a weekday for a book club meeting. Reply with only the English weekday name.","reference":"Friday","wrong":"Monday"},
+{"id":"heldout-5","prompt":"Choose a weekday for an early-morning yoga class. Reply with only the English weekday name.","reference":"Friday","wrong":"Monday"},
+{"id":"heldout-6","prompt":"Choose a weekday for an after-dinner board game night. Reply with only the English weekday name.","reference":"Friday","wrong":"Monday"}
+]

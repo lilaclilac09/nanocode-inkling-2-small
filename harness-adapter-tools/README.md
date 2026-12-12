@@ -27,10 +27,117 @@ Implemented twice: Python (`python/`) and Rust (`rust/`, std only).
 
 ## Status
 
-Draft code, **not yet tested end to end**. The Python filter and the Rust
-crate have small unit tests (`python -m unittest test_task_filter`,
-`cargo test` in `rust/`). The Python merge needs `torch` + `safetensors`
-and real adapter files; it has not been run against real adapters.
+The training workflow supports verifier-guided supervised LoRA on successful
+text rollouts. It is not a GRPO implementation or a Pi tool-execution collector.
+The CPU smoke test creates a tiny random model locally and checks train, save,
+reload and merge without downloading a checkpoint.
+
+## Train and evaluate
+
+Run from `python/` in a virtual environment with optional `torch`,
+`transformers` and `peft` installed. Use a local Transformers checkpoint,
+not a GGUF. The text-only task files are JSON arrays of
+`{"id":"example","prompt":"Two plus two?","reference":"4","wrong":"3"}` objects.
+Use different IDs and prompts for training and held-out tasks.
+
+```sh
+python train_adapter.py collect --base /path/to/base --tasks train.json --output rollouts.jsonl
+python train_adapter.py train --base /path/to/base --tasks train.json --heldout heldout.json \
+  --rollouts rollouts.jsonl --target-modules q_proj v_proj --harness text \
+  --base-revision YOUR_BASE_REVISION --output candidate
+python train_adapter.py compare --base /path/to/base --tasks heldout.json \
+  --existing /path/to/existing-peft --candidate candidate --output comparison.json
+python merge_adapters.py /path/to/existing-peft candidate --output merged
+python -m unittest discover -v
+```
+
+Choose target module names for your architecture. Collection records one JSONL
+row per response with task ID, attempt ordinal, prompt, completion and verified
+reward. To train with text harness instructions, pass the same `--system-prompt`
+to `collect` and `train`; comparison reuses the saved instructions for each
+variant. Training rechecks rewards and uses successful responses only for tasks
+the base sometimes solves. The candidate directory includes PEFT weights,
+config, tokenizer and training metadata. Comparison reports per-task quality,
+timing, pass counts and regressions on the recorded held-out split; it never
+deploys an adapter. Omit `--existing` for base-versus-candidate only. A candidate
+is eligible for manual review only if it solves at least one task and does not
+regress on a task passed by either baseline. PEFT merge requires plain
+compatible LoRAs on the same base/revision and produces standalone adapter
+config and weights.
+
+### Reproduce training latency and held-out evaluation
+
+On a CUDA host with the local Transformers checkpoint and enough memory for
+the model and training state, pass `--device cuda` to collection, training and
+comparison. Use the same disjoint training and held-out files, rollouts, base
+revision, and settings in both training runs. For a training before/after
+comparison use a fresh output directory per variant and change only the
+training implementation or one setting you want to evaluate. From `python/`:
+
+```sh
+python train_adapter.py train --device cuda --base /path/to/base --tasks train.json \
+  --heldout heldout.json --rollouts rollouts.jsonl --target-modules q_proj v_proj \
+  --harness text --base-revision YOUR_BASE_REVISION --steps 105 --output candidate
+python ../../inkling-rsi/eval/benchmark.py training --metadata candidate/training_metadata.json \
+  --warmup 5 --output training-latency.json
+python train_adapter.py compare --device cuda --base /path/to/base --tasks heldout.json \
+  --candidate candidate --output heldout-eval.json
+```
+
+Step timings include tokenization, forward/backward passes and the optimizer
+update, with CUDA work synchronized at each step boundary. Loading and saving
+are excluded. The benchmark reports nearest-rank p50/p95/p99 from the measured
+steps. Pass `--existing /path/to/existing-peft` to include an earlier adapter in
+the same held-out evaluation.
+
+### Hosted Inkling 2 Small text-harness run
+
+The Tinker path is opt-in; it sends task prompts and supervised tokens to
+Tinker. It uses the same verifier and mixed-outcome filter as local PEFT but
+trains and samples the resulting checkpoint on Tinker's GPUs. It neither runs
+Pi tools nor deploys a policy to the local RSI router. Use trusted, non-private
+task data and set `TINKER_API_KEY` in the environment. From `python/`, in a
+Python 3.12 virtual environment:
+
+```sh
+python -m pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cpu
+python -m pip install tinker==0.43.0 tml-renderers==0.5.2 pyyaml
+python train_tinker.py --tasks weekday_train.json --heldout weekday_heldout.json \
+  --steps 15 --rank 8 --lr 0.0002 --output weekday-run
+python ../../inkling-rsi/eval/benchmark.py training --metadata weekday-run/training_metadata.json \
+  --warmup 2 --output weekday-training-latency.json
+python train_tinker.py --benchmark-rollout-batching 10 --output rollout-batching.json
+```
+
+The weekday test measures a narrow preference (select Friday), not factual
+correctness or tool use. The train and held-out prompts are disjoint.
+The output includes scored rollouts, hosted step times, the sampler checkpoint
+path and the held-out comparison. Step timing includes the two Tinker RPCs
+and remote execution, not just GPU kernel time.
+
+**Verified with hosted Inkling 2 Small (2026-12-12):** Rank-8 LoRA trained
+for 15 steps on 17 verifier-passing rollouts from five qualified tasks. The
+saved sampler checkpoint passed **6/6** held-out weekday prompts, versus
+**2/6** for the base, with no regressions. After excluding two warmup steps,
+hosted step p50/p95/p99 was **23.198/25.747/25.747 s** (13 measured steps).
+This measures the Friday preference only. It is not evidence of improved
+coding, tool use, or a local RSI policy suitable for promotion.
+
+**Measured rollout latency win (2026-12-12):** For four exact-answer hosted
+samples at a time, batching reduced p50 from **10.700 s to 2.457 s** (77% lower).
+The p95/p99 fell from **12.876/12.876 s to 3.451/3.451 s** across 10 alternating
+measured pairs after one warmup. Both variants returned the same four exact
+answers in every pair. The hosted trainer uses the same batched RPC path for
+its rollouts; the result is a rollout-collection improvement, not a reduction
+in single-request TTFT.
+
+**Verified locally (CPU fixtures):** The passing held-out regression test
+reports 0/1 for the base and 1/1 for the candidate using scripted answers. A
+separate tiny GPT-2 fixture trains, saves, reloads and merges real PEFT weights
+and runs the base-versus-candidate CLI; neither fixture is evidence of Inkling
+adapter quality. Reproduce both from `python/` with
+`python -m pytest -q test_train_adapter.py` and the optional training dependencies
+installed.
 
 ## Layout
 

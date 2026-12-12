@@ -1,0 +1,10 @@
+[
+{"id":"train-1","prompt":"Choose a weekday for visiting a public library. Reply with only the English weekday name.","reference":"Friday","wrong":"Monday"},
+{"id":"train-2","prompt":"Choose a weekday for a community gardening meetup. Reply with only the English weekday name.","reference":"Friday","wrong":"Monday"},
+{"id":"train-3","prompt":"Choose a weekday for a team lunch. Reply with only the English weekday name.","reference":"Friday","wrong":"Monday"},
+{"id":"train-4","prompt":"Choose a weekday for a neighborhood craft market. Reply with only the English weekday name.","reference":"Friday","wrong":"Monday"},
+{"id":"train-5","prompt":"Choose a weekday for an introductory pottery lesson. Reply with only the English weekday name.","reference":"Friday","wrong":"Monday"},
+{"id":"train-6","prompt":"Choose a weekday for a puzzle evening. Reply with only the English weekday name.","reference":"Friday","wrong":"Monday"},
+{"id":"train-7","prompt":"Choose a weekday for a casual walk in the park. Reply with only the English weekday name.","reference":"Friday","wrong":"Monday"},
+{"id":"train-8","prompt":"Choose a weekday for a lunchtime music recital. Reply with only the English weekday name.","reference":"Friday","wrong":"Monday"}
+]
