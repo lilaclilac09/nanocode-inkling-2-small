@@ -92,6 +92,30 @@ seconds as expected. These inputs are intentionally synthetic, not model
 latencies. Reproduce with `python3 -m pytest -q tests/test_live.py -k benchmark`
 from this directory.
 
+For hosted Inkling 2 Small with `TINKER_API_KEY` set, run from this directory
+with `requests` and `pyyaml` installed:
+
+```sh
+python3 eval/benchmark_tinker.py --runs 30 --warmup 2 --output tinker-connections.json
+python3 eval/benchmark_tinker.py --runs 30 --warmup 2 \
+  --candidate-model "$TINKER_SAMPLER_CHECKPOINT" --output tinker-adapter.json
+```
+
+The first command alternates fresh and reused HTTP connections on the same
+base model. The second alternates base and adapter on the same connection pool.
+Both report request-observed TTFT, time to first answer text, total latency,
+and effective output tokens/sec (server-reported output tokens divided by
+request time). This is not GPU decode throughput: the hosted endpoint or
+network can buffer streamed events. Check raw answers and token counts before
+comparing the distributions.
+
+**Verified with hosted Inkling 2 Small (2026-12-12):** The connection A/B
+command returned the exact requested list in all 60 measured responses.
+The fresh-connection baseline had TTFT p50/p95/p99 of
+**0.492/1.221/1.708 s**, end-to-end **1.071/1.881/2.132 s**, and effective
+throughput **117.6/153.7/156.7 tokens/s**. These are measurements from one
+client and region, not a device-level performance claim.
+
 ## How a harness works (in plain words)
 
 - A harness is the loop around the model. The model alone only writes text.

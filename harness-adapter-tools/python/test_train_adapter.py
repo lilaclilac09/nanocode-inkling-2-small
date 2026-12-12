@@ -4,10 +4,12 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import MagicMock, call, patch
 
 from merge_adapters import merge_peft_dirs
 from train_adapter import collect_rollouts, compare_adapters, main, train_lora, training_rows
+from train_tinker import benchmark_rollout_batching, collect_batched, train_steps
 
 TRAIN = [{"id": "train", "prompt": "two plus two", "reference": "four", "wrong": "three"}]
 HELDOUT = [{"id": "heldout", "prompt": "one plus one", "reference": "two", "wrong": "three"}]
@@ -19,6 +21,37 @@ def fixture_rows():
 
 
 class TestTrajectories(unittest.TestCase):
+    def test_tinker_batch_benchmark_controls_answers_and_alternates_order(self):
+        sample = MagicMock(side_effect=lambda prompt, n: ["Friday"] * n)
+        with patch("train_tinker.time.monotonic", side_effect=[0, 99, 100, 199, 200, 201, 202, 206]):
+            report = benchmark_rollout_batching(sample, 1)
+        self.assertEqual(report["individual"], {"seconds": [4], "p50_sec": 4, "p95_sec": 4, "p99_sec": 4})
+        self.assertEqual(report["batched"], {"seconds": [1], "p50_sec": 1, "p95_sec": 1, "p99_sec": 1})
+        self.assertEqual([call.args[1] for call in sample.call_args_list], [1, 1, 1, 1, 4, 4, 1, 1, 1, 1])
+        with self.assertRaisesRegex(ValueError, "requires four exact answers"):
+            benchmark_rollout_batching(lambda prompt, n: ["Monday"] * n, 1)
+
+    def test_tinker_batched_collection_matches_local_qualification(self):
+        rows = collect_batched(TRAIN, lambda prompt, n: ["three", "four", "three", "three"],
+                               attempts=4, system_prompt="")
+        self.assertEqual(rows, fixture_rows())
+        self.assertEqual(training_rows(rows, TRAIN, HELDOUT), [rows[1]])
+        with self.assertRaisesRegex(ValueError, "Expected 4 samples"):
+            collect_batched(TRAIN, lambda prompt, n: ["four"], attempts=4, system_prompt="")
+
+    def test_tinker_step_pipelines_both_requests_and_masks_prompt_loss(self):
+        tinker, client = MagicMock(), MagicMock()
+        weights = SimpleNamespace(tolist=lambda: [0, 1, 1])
+        batch = [SimpleNamespace(loss_fn_inputs={"weights": weights})]
+        outputs = [{"logprobs": SimpleNamespace(tolist=lambda: [-100, -2, -4])}]
+        client.forward_backward.return_value.result.return_value.loss_fn_outputs = outputs
+        with contextlib.redirect_stdout(io.StringIO()), patch("train_tinker.time.monotonic", side_effect=[2, 5]):
+            self.assertEqual(train_steps(tinker, client, batch, steps=1, lr=0.001), ([3], [3]))
+        self.assertEqual(client.mock_calls[:4], [
+            call.forward_backward(batch, "cross_entropy"), call.optim_step(tinker.AdamParams.return_value),
+            call.forward_backward().result(timeout=180), call.optim_step().result(timeout=180),
+        ])
+
     def test_mixed_attempts_filter_and_verifier_tampering(self):
         rows = fixture_rows()
         self.assertEqual(training_rows(rows, TRAIN, HELDOUT), [rows[1]])

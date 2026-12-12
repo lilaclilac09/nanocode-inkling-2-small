@@ -7,13 +7,13 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 from urllib.error import URLError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import live
-from eval import benchmark, smoke_test
+from eval import benchmark, benchmark_tinker, smoke_test
 from harness import runner
 
 
@@ -122,6 +122,27 @@ class TestSmokeExit(unittest.TestCase):
             self.assertEqual(benchmark.main([*args, "--output", str(Path(tmp) / "invalid.json"), "--warmup", "4"]), 1)
         self.assertEqual(report["settings"]["device"], "cpu")
         self.assertEqual(report["step_sec"], {"n": 3, "p50": 0.2, "p95": 0.3, "p99": 0.3})
+
+    def test_tinker_sse_uses_token_usage_and_rejects_incomplete_stream(self):
+        events = [
+            {"type": "content_block_delta", "delta": {"thinking": "think"}},
+            {"type": "content_block_delta", "delta": {"text": "Fri"}},
+            {"type": "content_block_delta", "delta": {"text": "day"}},
+            {"type": "message_delta", "usage": {"output_tokens": 5}},
+            {"type": "message_stop"},
+        ]
+        post = MagicMock()
+        response = post.return_value.__enter__.return_value
+        response.iter_lines.return_value = [b"data:" + json.dumps(event).encode() for event in events]
+        with patch.object(benchmark_tinker, "time") as clock:
+            clock.monotonic.side_effect = [0, 1, 2, 3, 4]
+            sample = benchmark_tinker.stream_sample(post, {}, "fixture", "prompt", 8)
+            self.assertEqual(sample, {"ttft_sec": 1, "text_ttft_sec": 2, "e2e_sec": 4, "effective_tokens_per_sec": 1.25,
+                                      "output_tokens": 5, "text": "Friday"})
+            clock.monotonic.side_effect = [0, 1, 2, 3, 4]
+            response.iter_lines.return_value.pop()
+            with self.assertRaisesRegex(ValueError, "incomplete"):
+                benchmark_tinker.stream_sample(post, {}, "fixture", "prompt", 8)
 
     def test_setup_reports_both_missing_weights_and_a_dead_server(self):
         with tempfile.TemporaryDirectory() as tmp:
