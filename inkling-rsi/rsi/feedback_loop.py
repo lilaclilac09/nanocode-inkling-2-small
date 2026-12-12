@@ -81,6 +81,7 @@ def run_with_rsi_feedback(
     max_retries: int = 3,
     log_path: Path = DEFAULT_LOG_PATH,
     section: str = "recovery_rsi",
+    fallback_path: str | None = None,
 ) -> RecoveryResult:
     """Execute a recovery job with the 4-step RSI feedback loop.
 
@@ -233,7 +234,11 @@ def run_with_rsi_feedback(
             )
 
         backoff_ms = 50 * (2 ** (attempt - 1))
-        change_desc = f"retry {attempt}/{max_retries} with backoff {backoff_ms}ms preserving idempotency_key={job_id}"
+        change_desc = (
+            f"fallback pending: {fallback_path}"
+            if fallback_path else
+            f"retry {attempt}/{max_retries} with backoff {backoff_ms}ms preserving idempotency_key={job_id}"
+        )
         changes_applied.append(change_desc)
         emit(
             rsi_phase="signal_reward_change",
@@ -249,7 +254,10 @@ def run_with_rsi_feedback(
         )
 
     # Escalation after max_retries consecutive failures: change the failing part
-    esc_path, esc_reason = _escalation_for_stage(last_stage, max_retries)
+    esc_path, esc_reason = (
+        (fallback_path, f"selected route failed at {last_stage}")
+        if fallback_path else _escalation_for_stage(last_stage, max_retries)
+    )
     changes_applied.append(f"escalate:{esc_path}")
     attempt += 1
     esc_res = safe_call(attempt, esc_path)
