@@ -57,11 +57,46 @@ reward. To train with text harness instructions, pass the same `--system-prompt`
 to `collect` and `train`; comparison reuses the saved instructions for each
 variant. Training rechecks rewards and uses successful responses only for tasks
 the base sometimes solves. The candidate directory includes PEFT weights,
-config, tokenizer and training metadata. Comparison reports per-task quality
-and timing for all three variants on the recorded held-out split; it never
-activates an adapter. Promotion is a manual decision after reviewing that
-report. PEFT merge requires plain compatible LoRAs on the same base/revision
-and produces a standalone adapter config and weights.
+config, tokenizer and training metadata. Comparison reports per-task quality,
+timing, pass counts and regressions on the recorded held-out split; it never
+deploys an adapter. Omit `--existing` for base-versus-candidate only. A candidate
+is eligible for manual review only if it solves at least one task and does not
+regress on a task passed by either baseline. PEFT merge requires plain
+compatible LoRAs on the same base/revision and produces standalone adapter
+config and weights.
+
+### Reproduce training latency and held-out evaluation
+
+On a CUDA host with the local Transformers checkpoint and enough memory for
+the model and training state, pass `--device cuda` to collection, training and
+comparison. Use the same disjoint training and held-out files, rollouts, base
+revision, and settings in both training runs. For a training before/after
+comparison use a fresh output directory per variant and change only the
+training implementation or one setting you want to evaluate. From `python/`:
+
+```sh
+python train_adapter.py train --device cuda --base /path/to/base --tasks train.json \
+  --heldout heldout.json --rollouts rollouts.jsonl --target-modules q_proj v_proj \
+  --harness text --base-revision YOUR_BASE_REVISION --steps 105 --output candidate
+python ../../inkling-rsi/eval/benchmark.py training --metadata candidate/training_metadata.json \
+  --warmup 5 --output training-latency.json
+python train_adapter.py compare --device cuda --base /path/to/base --tasks heldout.json \
+  --candidate candidate --output heldout-eval.json
+```
+
+Step timings include tokenization, forward/backward passes and the optimizer
+update, with CUDA work synchronized at each step boundary. Loading and saving
+are excluded. The benchmark reports nearest-rank p50/p95/p99 from the measured
+steps. Pass `--existing /path/to/existing-peft` to include an earlier adapter in
+the same held-out evaluation.
+
+**Verified locally (CPU fixtures):** The passing held-out regression test
+reports 0/1 for the base and 1/1 for the candidate using scripted answers. A
+separate tiny GPT-2 fixture trains, saves, reloads and merges real PEFT weights
+and runs the base-versus-candidate CLI; neither fixture is evidence of Inkling
+adapter quality. Reproduce both from `python/` with
+`python -m pytest -q test_train_adapter.py` and the optional training dependencies
+installed.
 
 ## Layout
 

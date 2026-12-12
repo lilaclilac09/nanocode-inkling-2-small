@@ -123,8 +123,11 @@ def train_lora(model, tokenizer, rows, output, *, target_modules, base_revision,
     trainable = [param for param in peft_model.parameters() if param.requires_grad]
     optimizer = torch.optim.AdamW(trainable, lr=lr)
     device = next(peft_model.parameters()).device
-    losses = []
+    losses, step_seconds = [], []
     for step in range(steps):
+        if device.type == "cuda":
+            torch.cuda.synchronize(device)
+        start = time.monotonic()
         row = rows[step % len(rows)]
         prompt = tokenizer.encode(row["prompt"], add_special_tokens=True)
         response = tokenizer.encode(row["completion"], add_special_tokens=False)
@@ -141,6 +144,9 @@ def train_lora(model, tokenizer, rows, output, *, target_modules, base_revision,
         loss.backward()
         optimizer.step()
         losses.append(loss.item())
+        if device.type == "cuda":
+            torch.cuda.synchronize(device)
+        step_seconds.append(time.monotonic() - start)
     output.mkdir(parents=True, exist_ok=False)
     peft_model.save_pretrained(output)
     tokenizer.save_pretrained(output)
@@ -148,6 +154,7 @@ def train_lora(model, tokenizer, rows, output, *, target_modules, base_revision,
         "base_revision": base_revision, "base_model": peft_model.peft_config["default"].base_model_name_or_path,
         "harness": harness, "system_prompt": system_prompt, "tokenizer": tokenizer.name_or_path, "max_tokens": max_tokens,
         "steps": steps, "rank": rank, "lr": lr, "seed": seed, "losses": losses,
+        "device": str(device), "step_seconds": step_seconds,
         "training_task_ids": sorted({row["task_id"] for row in rows}),
         "heldout_fingerprint": task_fingerprint(heldout_tasks),
     }
@@ -161,22 +168,30 @@ def task_fingerprint(tasks):
 
 
 def compare_adapters(tasks, variants, *, system_prompt=""):
-    if not tasks or set(variants) != {"base", "existing", "candidate"}:
-        raise ValueError("Need held-out tasks and base, existing and candidate generators")
+    if not tasks or set(variants) not in ({"base", "candidate"}, {"base", "existing", "candidate"}):
+        raise ValueError("Need held-out tasks and base and candidate generators (existing optional)")
     results = {name: [] for name in variants}
+    names = list(variants)
     for index, task in enumerate(tasks):
         score = verifier_for(task)
-        names = list(variants)
+        prompt = harness_prompt(task["prompt"], system_prompt)
         for name in names[index % len(names):] + names[:index % len(names)]:
             start = time.monotonic()
-            passed = bool(score(variants[name](harness_prompt(task["prompt"], system_prompt))))
+            passed = bool(score(variants[name](prompt)))
             results[name].append({"task_id": task["id"], "passed": passed, "seconds": time.monotonic() - start})
-    nonregression = all(
-        not (base["passed"] or existing["passed"]) or candidate["passed"]
-        for base, existing, candidate in zip(results["base"], results["existing"], results["candidate"])
-    )
-    solves_any = any(row["passed"] for row in results["candidate"])
-    return {"eligible_for_review": nonregression and solves_any, "results": results}
+    regressions = [
+        row["task_id"] for index, row in enumerate(results["candidate"])
+        if not row["passed"] and any(results[name][index]["passed"] for name in names if name != "candidate")
+    ]
+    scores = {
+        name: {"passed": sum(row["passed"] for row in rows), "total": len(rows)}
+        for name, rows in results.items()
+    }
+    return {
+        "eligible_for_review": not regressions and scores["candidate"]["passed"] > 0,
+        "heldout_fingerprint": task_fingerprint(tasks),
+        "scores": scores, "regressions": regressions, "results": results,
+    }
 
 
 def text_generator(model, tokenizer, max_new_tokens, *, sample=False):
@@ -219,7 +234,7 @@ def main():
             command.add_argument("--steps", type=int, default=16)
             command.add_argument("--max-tokens", type=int, default=512)
         else:
-            command.add_argument("--existing", type=Path, required=True)
+            command.add_argument("--existing", type=Path)
             command.add_argument("--candidate", type=Path, required=True)
     args = parser.parse_args()
     try:
@@ -253,15 +268,18 @@ def main():
         else:
             from peft import PeftModel
 
-            if not args.existing.is_dir() or not args.candidate.is_dir():
-                raise ValueError("Existing and candidate adapters must be local PEFT directories")
+            if (args.existing is not None and not args.existing.is_dir()) or not args.candidate.is_dir():
+                raise ValueError("Adapter paths must be local PEFT directories")
             metadata = json.loads((args.candidate / "training_metadata.json").read_text(encoding="utf-8"))
             if task_fingerprint(tasks) != metadata["heldout_fingerprint"]:
                 raise ValueError("Compare must use the held-out split recorded during training")
             if args.base.resolve() != Path(metadata["base_model"]).resolve():
                 raise ValueError("Compare must use the same local base checkpoint as training")
-            model = PeftModel.from_pretrained(load_model(), args.existing, adapter_name="existing", local_files_only=True)
-            model.load_adapter(args.candidate, adapter_name="candidate", local_files_only=True)
+            model = PeftModel.from_pretrained(load_model(), args.candidate, adapter_name="candidate", local_files_only=True)
+            names = ["base", "candidate"]
+            if args.existing is not None:
+                model.load_adapter(args.existing, adapter_name="existing", local_files_only=True)
+                names.insert(1, "existing")
             generate = text_generator(model, tokenizer, args.max_new_tokens)
 
             def variant(name):
@@ -273,7 +291,7 @@ def main():
                     return generate(prompt)
                 return answer
 
-            report = compare_adapters(tasks, {name: variant(name) for name in ("base", "existing", "candidate")},
+            report = compare_adapters(tasks, {name: variant(name) for name in names},
                                       system_prompt=metadata["system_prompt"])
             with args.output.open("x", encoding="utf-8") as fp:
                 json.dump(report, fp, indent=2)

@@ -1,9 +1,13 @@
+import contextlib
+import io
+import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from merge_adapters import merge_peft_dirs
-from train_adapter import collect_rollouts, compare_adapters, train_lora, training_rows
+from train_adapter import collect_rollouts, compare_adapters, main, train_lora, training_rows
 
 TRAIN = [{"id": "train", "prompt": "two plus two", "reference": "four", "wrong": "three"}]
 HELDOUT = [{"id": "heldout", "prompt": "one plus one", "reference": "two", "wrong": "three"}]
@@ -31,6 +35,15 @@ class TestTrajectories(unittest.TestCase):
         })
         self.assertFalse(report["eligible_for_review"])
         self.assertTrue(report["results"]["existing"][0]["passed"])
+
+    def test_compare_base_and_candidate_on_heldout(self):
+        variants = {"base": lambda _: "three", "candidate": lambda _: "two"}
+        report = compare_adapters(HELDOUT, variants)
+        self.assertTrue(report["eligible_for_review"])
+        self.assertEqual(report["scores"], {"base": {"passed": 0, "total": 1}, "candidate": {"passed": 1, "total": 1}})
+        report = compare_adapters(HELDOUT, {"base": variants["candidate"], "candidate": variants["base"]})
+        self.assertFalse(report["eligible_for_review"])
+        self.assertEqual(report["regressions"], ["heldout"])
 
     def test_text_harness_settings_are_part_of_trajectory_validation(self):
         settings = {"system_prompt": "Reply with one word."}
@@ -66,6 +79,7 @@ class TestCpuPeft(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             base.save_pretrained(root / "base")
+            tokenizer.save_pretrained(root / "base")
             for name, rank in (("first", 2), ("second", 3)):
                 metadata = train_lora(
                     GPT2LMHeadModel.from_pretrained(root / "base"), tokenizer, rows, root / name,
@@ -73,6 +87,9 @@ class TestCpuPeft(unittest.TestCase):
                     steps=2, rank=rank, lr=0.02, base_model=root / "base", heldout_tasks=HELDOUT,
                 )
                 self.assertEqual(len(metadata["losses"]), 2)
+                self.assertEqual(len(metadata["step_seconds"]), 2)
+                self.assertTrue(all(seconds > 0 for seconds in metadata["step_seconds"]))
+                self.assertEqual(metadata["device"], "cpu")
                 self.assertEqual(metadata["base_revision"], "fixture-v1")
                 self.assertTrue((root / name / "tokenizer.json").is_file())
             merged = merge_peft_dirs([root / "first", root / "second"], root / "merged")
@@ -87,6 +104,19 @@ class TestCpuPeft(unittest.TestCase):
             delta = lambda model: model.base_model.model.transformer.h[0].attn.c_attn.get_delta_weight("default")
             self.assertGreater(delta(a).abs().sum().item(), 0)
             torch.testing.assert_close(delta(combined), (delta(a) + delta(b)) * 0.5)
+
+            heldout = root / "heldout.json"
+            heldout.write_text(json.dumps(HELDOUT))
+            report_path = root / "evaluation.json"
+            with patch("sys.argv", [
+                "train_adapter.py", "compare", "--base", str(root / "base"), "--tasks", str(heldout),
+                "--candidate", str(root / "first"), "--max-new-tokens", "1", "--output", str(report_path),
+            ]), contextlib.redirect_stdout(io.StringIO()):
+                status = main()
+            report = json.loads(report_path.read_text())
+            self.assertEqual(set(report["scores"]), {"base", "candidate"})
+            self.assertEqual(report["results"]["candidate"][0]["task_id"], "heldout")
+            self.assertEqual(status, 0 if report["eligible_for_review"] else 1)
 
 
 if __name__ == "__main__":
