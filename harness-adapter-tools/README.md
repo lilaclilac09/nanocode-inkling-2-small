@@ -27,10 +27,41 @@ Implemented twice: Python (`python/`) and Rust (`rust/`, std only).
 
 ## Status
 
-Draft code, **not yet tested end to end**. The Python filter and the Rust
-crate have small unit tests (`python -m unittest test_task_filter`,
-`cargo test` in `rust/`). The Python merge needs `torch` + `safetensors`
-and real adapter files; it has not been run against real adapters.
+The training workflow supports verifier-guided supervised LoRA on successful
+text rollouts. It is not a GRPO implementation or a Pi tool-execution collector.
+The CPU smoke test creates a tiny random model locally and checks train, save,
+reload and merge without downloading a checkpoint.
+
+## Train and evaluate
+
+Run from `python/` in a virtual environment with optional `torch`,
+`transformers` and `peft` installed. Use a local Transformers checkpoint,
+not a GGUF. The text-only task files are JSON arrays of
+`{"id":"example","prompt":"Two plus two?","reference":"4","wrong":"3"}` objects.
+Use different IDs and prompts for training and held-out tasks.
+
+```sh
+python train_adapter.py collect --base /path/to/base --tasks train.json --output rollouts.jsonl
+python train_adapter.py train --base /path/to/base --tasks train.json --heldout heldout.json \
+  --rollouts rollouts.jsonl --target-modules q_proj v_proj --harness text \
+  --base-revision YOUR_BASE_REVISION --output candidate
+python train_adapter.py compare --base /path/to/base --tasks heldout.json \
+  --existing /path/to/existing-peft --candidate candidate --output comparison.json
+python merge_adapters.py /path/to/existing-peft candidate --output merged
+python -m unittest discover -v
+```
+
+Choose target module names for your architecture. Collection records one JSONL
+row per response with task ID, attempt ordinal, prompt, completion and verified
+reward. To train with text harness instructions, pass the same `--system-prompt`
+to `collect` and `train`; comparison reuses the saved instructions for each
+variant. Training rechecks rewards and uses successful responses only for tasks
+the base sometimes solves. The candidate directory includes PEFT weights,
+config, tokenizer and training metadata. Comparison reports per-task quality
+and timing for all three variants on the recorded held-out split; it never
+activates an adapter. Promotion is a manual decision after reviewing that
+report. PEFT merge requires plain compatible LoRAs on the same base/revision
+and produces a standalone adapter config and weights.
 
 ## Layout
 

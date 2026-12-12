@@ -12,6 +12,11 @@ A local, private routing system for Inkling 2 Mini and multi-harness workflows t
    ```bash
    ./demo.sh
    ```
+   The demo runs the live RSI path. It executes the selected route, tries one
+   heavier route after a verification failure or harness timeout, and stops on
+   infrastructure errors. Only give it trusted task definitions: Pi and shell
+   verifiers run with the local user's permissions. Run one live evaluation at a
+   time; llama-server's adapter scale is shared across requests.
 3. **Run on your own task:**
    ```bash
    python3 router.py --model Inkling-2-Mini --task-type terminal-bench --budget balanced
@@ -22,6 +27,38 @@ A local, private routing system for Inkling 2 Mini and multi-harness workflows t
    ```
 
 ---
+
+## Live RSI policy and latency
+
+```sh
+python3 live.py run --task-json eval/tasks/t01.json
+python3 live.py latency
+python3 live.py promote --policy /path/to/proposed-policy.json
+python3 live.py rollback
+```
+
+State and attempt logs live under `INKLING_STATE_DIR` (default
+`${XDG_STATE_HOME:-$HOME/.local/state}/inkling-rsi`). Three consecutive successful
+fallbacks followed by a successful lighter primary are recorded as a
+de-escalation; these observations never silently rewrite the active policy.
+A candidate policy is a JSON object keyed by task type; for example,
+`{"reasoning":{"harness":"h0","adapter":"off","escalation_harness":"h1","escalation_adapter":"off"}}`.
+Promotion reruns the checked-in held-out tasks on both policies with alternating
+order, requires no previously passing task to regress and lower total wall time,
+and saves the paired evidence. Rollback restores the last policy.
+
+`python3 eval/smoke_test.py` measures cold-prefix (cache disabled) and warm-prefix
+TTFT, and reports decode tokens/sec from server timing or token usage; missing
+token timing is reported as unavailable. `live.py latency` reports p50/p95 for
+full jobs including fallbacks. Each attempt logs adapter switch, verification,
+total harness time and the Pi startup proxy (process launch to first JSON
+event, unavailable if no event appears).
+
+Start with stable prompt prefixes and one slot (`--parallel 1`) to reuse the KV
+cache. Benchmark `-ctk q8_0 -ctv q8_0 -fa on` against default cache precision
+before keeping it. On a CUDA-enabled llama.cpp installation with adequate VRAM,
+benchmark layer offload with `-ngl N`, increasing `N` within the memory budget.
+These are upstream llama.cpp settings; there are no model kernels in this repo.
 
 ## How a harness works (in plain words)
 

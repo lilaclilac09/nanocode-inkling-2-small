@@ -132,14 +132,18 @@ def leave_one_out_gate(
     Returns (accepted, overall_gain, fold_gains, calls_made).
     """
     calls = 0
-    baseline, _ = score_tasks(tasks, solver, [], timeout_s)
+    baseline, base_scores = score_tasks(tasks, solver, [], timeout_s)
     calls += len(tasks)
-    with_entry, _ = score_tasks(tasks, solver, [entry_text], timeout_s)
+    with_entry, entry_scores = score_tasks(tasks, solver, [entry_text], timeout_s)
     calls += len(tasks)
     overall_gain = with_entry - baseline
 
     fold_gains: list[int] = []
     for i in range(len(tasks)):
+        if getattr(solver, "deterministic", False) and len(base_scores) == len(tasks):
+            task_id = tasks[i].task_id
+            fold_gains.append(overall_gain - int(entry_scores[task_id]) + int(base_scores[task_id]))
+            continue
         rest = tasks[:i] + tasks[i + 1:]
         base_rest, _ = score_tasks(rest, solver, [], timeout_s)
         calls += len(rest)
