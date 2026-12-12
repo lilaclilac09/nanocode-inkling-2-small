@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import sys
 import time
 import urllib.request
 from pathlib import Path
@@ -46,13 +47,15 @@ def set_lora(base_url: str, on: bool) -> None:
         r.read()
 
 
-def smoke_stream_prompt(base_url: str, model: str) -> tuple[bool, float, float, str]:
+def stream_completion(base_url: str, model: str, prompt: str, *, max_tokens: int, cache_prompt: bool):
     payload = {
         "model": model,
-        "messages": [{"role": "user", "content": "Reply with exactly: INKLING_OK"}],
-        "max_tokens": 32,
+        "messages": [{"role": "user", "content": prompt}],
+        "max_tokens": max_tokens,
         "temperature": 0.0,
         "stream": True,
+        "stream_options": {"include_usage": True},
+        "cache_prompt": cache_prompt,
         "chat_template_kwargs": {"enable_thinking": False},
     }
     req = urllib.request.Request(
@@ -63,7 +66,9 @@ def smoke_stream_prompt(base_url: str, model: str) -> tuple[bool, float, float, 
     )
     t0 = time.monotonic()
     ttft = None
-    chunks = 0
+    last_token_at = None
+    tokens = None
+    server_tps = None
     text = ""
     with urllib.request.urlopen(req, timeout=60) as resp:
         for raw in resp:
@@ -74,18 +79,31 @@ def smoke_stream_prompt(base_url: str, model: str) -> tuple[bool, float, float, 
             if data == "[DONE]":
                 break
             obj = json.loads(data)
+            if "error" in obj:
+                raise ValueError(f"Inference stream error: {obj['error']}")
+            if obj.get("usage"):
+                tokens = obj["usage"].get("completion_tokens")
+            if obj.get("timings"):
+                server_tps = obj["timings"].get("predicted_per_second")
             delta = (obj.get("choices") or [{}])[0].get("delta") or {}
-            piece = delta.get("content") or delta.get("reasoning_content") or ""
-            if piece:
+            content = delta.get("content") or ""
+            if content or delta.get("reasoning_content"):
+                last_token_at = time.monotonic()
                 if ttft is None:
-                    ttft = time.monotonic() - t0
-                chunks += 1
-                text += piece
-    total = time.monotonic() - t0
-    gen_time = max(0.001, total - (ttft or 0.0))
-    tps = round(chunks / gen_time, 2)
-    ok = "INKLING_OK" in text or len(text.strip()) > 0
-    return ok, round(ttft or total, 2), tps, text.strip()[:80]
+                    ttft = last_token_at - t0
+                text += content
+    decode_sec = last_token_at - t0 - ttft if last_token_at is not None else 0
+    tps = server_tps
+    if tps is None and tokens and tokens > 1 and decode_sec > 0:
+        tps = (tokens - 1) / decode_sec
+    return text.strip(), ttft, tps
+
+
+def smoke_stream_prompt(base_url: str, model: str, *, cache_prompt: bool) -> tuple[bool, float | None, float | None, str]:
+    text, ttft, tps = stream_completion(
+        base_url, model, "Reply with exactly: INKLING_OK", max_tokens=32, cache_prompt=cache_prompt,
+    )
+    return text == "INKLING_OK", ttft, tps, text[:80]
 
 
 def smoke_tool_call(base_url: str, model: str) -> tuple[bool, str]:
@@ -158,7 +176,7 @@ def smoke_json_output(base_url: str, model: str) -> tuple[bool, str]:
     return ok, cleaned[:120]
 
 
-def main() -> None:
+def run_checks() -> bool:
     with open(ROOT / "config.yaml", encoding="utf-8") as fp:
         cfg = yaml.safe_load(fp)
     inf = cfg["inference"]
@@ -171,7 +189,11 @@ def main() -> None:
         ("Inkling 2 Mini + Pi adapter (F16 LoRA)", True),
     ]:
         set_lora(base_url, adapter_on)
-        p_ok, ttft, tps, p_out = smoke_stream_prompt(base_url, model_alias)
+        p_ok, cold_ttft, _, p_out = smoke_stream_prompt(base_url, model_alias, cache_prompt=False)
+        smoke_stream_prompt(base_url, model_alias, cache_prompt=True)
+        warm_ok, warm_ttft, tps, warm_out = smoke_stream_prompt(base_url, model_alias, cache_prompt=True)
+        if not warm_ok:
+            p_ok, p_out = False, warm_out
         t_ok, t_out = smoke_tool_call(base_url, model_alias)
         j_ok, j_out = smoke_json_output(base_url, model_alias)
         rss_gb = get_llama_rss_gb()
@@ -183,8 +205,8 @@ def main() -> None:
                 "prompt": "PASS" if p_ok else f"FAIL ({p_out})",
                 "tool_call": "PASS" if t_ok else f"FAIL ({t_out})",
                 "json_out": "PASS" if j_ok else f"FAIL ({j_out})",
-                "ttft_s": f"{ttft:.2f}s",
-                "tps": f"{tps:.2f}",
+                "ttft_s": " / ".join(f"{t:.3f}s" if t is not None else "n/a" for t in (cold_ttft, warm_ttft)),
+                "tps": f"{tps:.2f}" if tps is not None else "n/a",
                 "peak_mem_gb": f"{rss_gb:.2f} GB",
                 "status": status,
             }
@@ -224,7 +246,7 @@ def main() -> None:
         f"Base GGUF: `{cfg['models']['inkling_2_mini']['hf_gguf_repo']}` / `{cfg['models']['inkling_2_mini']['gguf_file']}` (`{cfg['models']['inkling_2_mini']['hf_gguf_revision'][:12]}`).",
         f"Pi Adapter: `{cfg['adapters']['pi_adapted']['hf_gguf_repo']}` / `{cfg['adapters']['pi_adapted']['gguf_file']}` (`{cfg['adapters']['pi_adapted']['hf_gguf_revision'][:12]}`).",
         "",
-        "| Model | Loads | Prompt | Tool Call | Structured JSON | TTFT | Tokens/sec | Peak RSS | Verdict |",
+        "| Model | Loads | Prompt | Tool Call | Structured JSON | TTFT (cold / warm) | Decode tok/s | Peak RSS | Verdict |",
         "|---|---|---|---|---|---:|---:|---:|---|",
     ]
     for r in rows:
@@ -238,7 +260,19 @@ def main() -> None:
     print(f"Wrote {out}")
     for r in rows:
         print(f"  {r['model']}: {r['status']} (TTFT={r['ttft_s']}, tok/s={r['tps']}, RSS={r['peak_mem_gb']})")
+    return all(r["status"] == "PASS" for r in rows if r["loads"] == "yes")
+
+
+def main() -> int:
+    try:
+        if run_checks():
+            return 0
+    except (OSError, ValueError, KeyError, IndexError, TypeError) as exc:
+        print(f"Inference smoke failed: {exc}. Check llama-server health and its model/adapter configuration.", file=sys.stderr)
+        return 1
+    print("Inference smoke failed; inspect results/inference_smoke.md for failing checks.", file=sys.stderr)
+    return 1
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

@@ -44,6 +44,7 @@ class ModelBackend:
     """
 
     name = "base"
+    deterministic = False
 
     def generate(self, prompt: str, timeout_s: int = 30) -> str:
         raise NotImplementedError
@@ -77,6 +78,7 @@ class FakeBackend(ModelBackend):
     """
 
     name = "fake"
+    deterministic = True
 
     def __init__(
         self,

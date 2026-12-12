@@ -12,6 +12,11 @@ A local, private routing system for Inkling 2 Mini and multi-harness workflows t
    ```bash
    ./demo.sh
    ```
+   The demo runs the live RSI path. It executes the selected route, tries one
+   heavier route after a verification failure or harness timeout, and stops on
+   infrastructure errors. Only give it trusted task definitions: Pi and shell
+   verifiers run with the local user's permissions. Run one live evaluation at a
+   time; llama-server's adapter scale is shared across requests.
 3. **Run on your own task:**
    ```bash
    python3 router.py --model Inkling-2-Mini --task-type terminal-bench --budget balanced
@@ -22,6 +27,94 @@ A local, private routing system for Inkling 2 Mini and multi-harness workflows t
    ```
 
 ---
+
+## Live RSI policy and latency
+
+```sh
+python3 live.py run --task-json eval/tasks/t01.json
+python3 live.py latency
+python3 live.py promote --policy /path/to/proposed-policy.json
+python3 live.py rollback
+```
+
+State and attempt logs live under `INKLING_STATE_DIR` (default
+`${XDG_STATE_HOME:-$HOME/.local/state}/inkling-rsi`). Three consecutive successful
+fallbacks followed by a successful lighter primary are recorded as a
+de-escalation; these observations never silently rewrite the active policy.
+A candidate policy is a JSON object keyed by task type; for example,
+`{"reasoning":{"harness":"h0","adapter":"off","escalation_harness":"h1","escalation_adapter":"off"}}`.
+Promotion reruns the checked-in held-out tasks on both policies with alternating
+order, requires no previously passing task to regress and lower total wall time,
+and saves the paired evidence. Rollback restores the last policy.
+
+`python3 eval/smoke_test.py` measures cold-prefix (cache disabled) and warm-prefix
+TTFT, and reports decode tokens/sec from server timing or token usage; missing
+token timing is reported as unavailable. `live.py latency` reports p50/p95 for
+full jobs including fallbacks. Each attempt logs adapter switch, verification,
+total harness time and the Pi startup proxy (process launch to first JSON
+event, unavailable if no event appears).
+
+Start with stable prompt prefixes and one slot (`--parallel 1`) to reuse the KV
+cache. Benchmark `-ctk q8_0 -ctv q8_0 -fa on` against default cache precision
+before keeping it. On a CUDA-enabled llama.cpp installation with adequate VRAM,
+benchmark layer offload with `-ngl N`, increasing `N` within the memory budget.
+These are upstream llama.cpp settings; there are no model kernels in this repo.
+
+### Reproduce a latency comparison
+
+Start a CUDA-enabled `llama-server` with the checkpoint and offload settings
+that fit your GPU. Use the same weights, alias, context size, prompt, and
+token limit for both runs and change one server setting at a time (e.g. KV
+cache precision). Wait for `/health` to return ready before each command; run
+without other clients or adapter switches. From this directory:
+
+```sh
+prompt='List the integers from 1 to 32, separated by commas.'
+# Run against the baseline server.
+python3 eval/benchmark.py inference --model inkling-2-mini --prompt "$prompt" \
+  --runs 100 --warmup 5 --max-tokens 128 --cache-prompt --output before.json
+# Restart with the one candidate setting, then rerun the same workload.
+python3 eval/benchmark.py inference --model inkling-2-mini --prompt "$prompt" \
+  --runs 100 --warmup 5 --max-tokens 128 --cache-prompt --output after.json
+```
+
+Omit `--cache-prompt` on **both** runs for the no-prefix-cache workload. JSON
+contains raw measured samples and nearest-rank p50/p95/p99 for time to first
+token, end-to-end request latency, and decode tokens/sec. Warmup requests are
+excluded; missing throughput samples are not counted as zero. Record the
+server commands, model revision and GPU alongside the reports. Check prompt,
+tool-call, and JSON quality with `python3 eval/smoke_test.py` before treating a
+latency improvement as a win.
+
+**Verified locally (synthetic CPU tests):** The replay test excludes one
+warmup and, over 100 injected TTFT samples, returns p50/p95/p99 of 50/95/99
+seconds as expected. These inputs are intentionally synthetic, not model
+latencies. Reproduce with `python3 -m pytest -q tests/test_live.py -k benchmark`
+from this directory.
+
+For hosted Inkling 2 Small with `TINKER_API_KEY` set, run from this directory
+with `requests` and `pyyaml` installed:
+
+```sh
+python3 eval/benchmark_tinker.py --runs 30 --warmup 2 --output tinker-connections.json
+python3 eval/benchmark_tinker.py --runs 30 --warmup 2 \
+  --candidate-model "$TINKER_SAMPLER_CHECKPOINT" --output tinker-adapter.json
+```
+
+The first command alternates fresh and reused HTTP connections on the same
+base model. The second alternates base and adapter on the same connection pool.
+Both report request-observed TTFT, time to first answer text, total latency,
+and effective output tokens/sec (server-reported output tokens divided by
+request time). This is not GPU decode throughput: the hosted endpoint or
+network can buffer streamed events. Check raw answers and token counts before
+comparing the distributions.
+
+**Verified with hosted Inkling 2 Small (2026-12-12):** The connection A/B
+command returned the exact requested list in all 60 measured responses.
+The fresh-connection baseline had TTFT p50/p95/p99 of
+**0.492/1.221/1.708 s**, end-to-end **1.071/1.881/2.132 s**, and effective
+throughput **117.6/153.7/156.7 tokens/s**. These are measurements from one
+client and region, not a device-level performance claim.
 
 ## How a harness works (in plain words)
 
