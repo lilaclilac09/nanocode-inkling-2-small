@@ -90,6 +90,47 @@ are excluded. The benchmark reports nearest-rank p50/p95/p99 from the measured
 steps. Pass `--existing /path/to/existing-peft` to include an earlier adapter in
 the same held-out evaluation.
 
+### Hosted Inkling 2 Small text-harness run
+
+The Tinker path is opt-in; it sends task prompts and supervised tokens to
+Tinker. It uses the same verifier and mixed-outcome filter as local PEFT but
+trains and samples the resulting checkpoint on Tinker's GPUs. It neither runs
+Pi tools nor deploys a policy to the local RSI router. Use trusted, non-private
+task data and set `TINKER_API_KEY` in the environment. From `python/`, in a
+Python 3.12 virtual environment:
+
+```sh
+python -m pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cpu
+python -m pip install tinker==0.43.0 tml-renderers==0.5.2 pyyaml
+python train_tinker.py --tasks weekday_train.json --heldout weekday_heldout.json \
+  --steps 15 --rank 8 --lr 0.0002 --output weekday-run
+python ../../inkling-rsi/eval/benchmark.py training --metadata weekday-run/training_metadata.json \
+  --warmup 2 --output weekday-training-latency.json
+python train_tinker.py --benchmark-rollout-batching 10 --output rollout-batching.json
+```
+
+The weekday test measures a narrow preference (select Friday), not factual
+correctness or tool use. The train and held-out prompts are disjoint.
+The output includes scored rollouts, hosted step times, the sampler checkpoint
+path and the held-out comparison. Step timing includes the two Tinker RPCs
+and remote execution, not just GPU kernel time.
+
+**Verified with hosted Inkling 2 Small (2026-12-12):** Rank-8 LoRA trained
+for 15 steps on 17 verifier-passing rollouts from five qualified tasks. The
+saved sampler checkpoint passed **6/6** held-out weekday prompts, versus
+**2/6** for the base, with no regressions. After excluding two warmup steps,
+hosted step p50/p95/p99 was **23.198/25.747/25.747 s** (13 measured steps).
+This measures the Friday preference only. It is not evidence of improved
+coding, tool use, or a local RSI policy suitable for promotion.
+
+**Measured rollout latency win (2026-12-12):** For four exact-answer hosted
+samples at a time, batching reduced p50 from **10.700 s to 2.457 s** (77% lower).
+The p95/p99 fell from **12.876/12.876 s to 3.451/3.451 s** across 10 alternating
+measured pairs after one warmup. Both variants returned the same four exact
+answers in every pair. The hosted trainer uses the same batched RPC path for
+its rollouts; the result is a rollout-collection improvement, not a reduction
+in single-request TTFT.
+
 **Verified locally (CPU fixtures):** The passing held-out regression test
 reports 0/1 for the base and 1/1 for the candidate using scripted answers. A
 separate tiny GPT-2 fixture trains, saves, reloads and merges real PEFT weights
