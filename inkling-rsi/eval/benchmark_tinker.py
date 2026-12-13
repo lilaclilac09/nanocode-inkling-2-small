@@ -57,8 +57,9 @@ def stream_sample(post, headers, model, prompt, max_tokens):
             "output_tokens": tokens, "text": answer}
 
 
-def paired_benchmark(post, session, headers, *, model, candidate_model, prompt, runs, warmup, max_tokens):
-    variants = ({"base": (session.post, model), "adapter": (session.post, candidate_model)}
+def paired_benchmark(post, session, headers, *, model, candidate_model, prompt, runs, warmup, max_tokens,
+                     candidate_post=None):
+    variants = ({"base": (session.post, model), "adapter": (candidate_post or session.post, candidate_model)}
                 if candidate_model else {"new_connection": (post, model), "reused_connection": (session.post, model)})
     rows = {name: [] for name in variants}
     for i in range(warmup + runs):
