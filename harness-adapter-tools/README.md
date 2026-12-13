@@ -123,6 +123,58 @@ hosted step p50/p95/p99 was **23.198/25.747/25.747 s** (13 measured steps).
 This measures the Friday preference only. It is not evidence of improved
 coding, tool use, or a local RSI policy suitable for promotion.
 
+#### Evaluate a checkpoint for promotion
+
+The weekday eval alone does not qualify a checkpoint. The promotion check
+sends the same held-out prompts to both models through Tinker's Messages API,
+then adds three coding probes and three native tool-call probes (checks the
+tool name and arguments, does not execute it). To pass, the adapter must pass
+at least one probe in every category, with no task that passes on base and
+fails on the adapter. Every measured adapter answer must match the exact
+integer list, and request TTFT, first-text TTFT and end-to-end latency must
+each be no worse at p50/p95/p99. The check uses the existing streaming
+benchmark with 30 alternating measured pairs and two warmups. Effective
+output tokens/s is reported separately; it is not GPU decode throughput.
+
+From `python/` with `requests` installed, use the original `weekday-run` above
+and train a gentler candidate on the same task files:
+
+```sh
+python train_tinker.py --tasks weekday_train.json --heldout weekday_heldout.json \
+  --steps 2 --rank 8 --lr 0.00005 --output weekday-low
+python ../../inkling-rsi/eval/promote_tinker.py \
+  --candidate-model "$(python -c 'import json; print(json.load(open("weekday-low/training_metadata.json"))["checkpoint"])')" \
+  --output weekday-low-promotion.json
+```
+
+Substitute `weekday-run` for `weekday-low` to check the original checkpoint.
+A completed rejection writes the JSON report and exits 1. The command does not
+deploy a checkpoint or change the local RSI router.
+
+**Hosted promotion results (2026-12-13): neither checkpoint qualified.**
+Each run compares the adapter with its own paired base. Scores show
+base → adapter; the weekday scores here use the Messages API, not the
+trainer's SDK sampler.
+
+| Rank-8 LoRA | Weekday | Coding | Native tool calls | Exact list |
+|---|---:|---:|---:|---:|
+| 15 steps, LR 0.0002 | 4/6 → 6/6 | 3/3 → 0/3 | 3/3 → 3/3 | 30/30 → 0/30 |
+| 2 steps, LR 0.00005 | 4/6 → 3/6 | 3/3 → 3/3 | 3/3 → 3/3 | 30/30 → 30/30 |
+
+| Run | Variant | Request TTFT (s) | First-text TTFT (s) | End-to-end (s) | Effective output tokens/s |
+|---|---|---|---|---|---|
+| 15 steps | Base | 1.012/1.514/1.690 | 1.603/2.079/2.307 | 1.616/2.092/2.320 | 80.2/124.2/127.4 |
+| 15 steps | Adapter | 0.937/1.606/1.743 | 0.937/1.606/1.743 | 1.391/2.057/2.221 | 63.0/99.8/102.9 |
+| 2 steps | Base | 0.930/1.594/1.613 | 1.539/2.247/2.650 | 1.552/2.269/2.766 | 82.2/131.6/134.5 |
+| 2 steps | Adapter | 1.081/3.061/3.218 | 1.739/3.668/4.090 | 1.752/3.682/4.104 | 75.6/123.9/124.5 |
+
+Timing cells are p50/p95/p99. The original adapter's list output included
+prose, so its lower end-to-end times do not establish a speedup. The
+lower-update run preserved exact output and the coding/tool-call probes, but
+regressed one weekday prompt (Friday → Thursday) and was slower on all nine
+latency comparisons. These runs establish why these checkpoints were rejected,
+not that a different training recipe cannot pass.
+
 **Measured rollout latency win (2026-12-12):** For four exact-answer hosted
 samples at a time, batching reduced p50 from **10.700 s to 2.457 s** (77% lower).
 The p95/p99 fell from **12.876/12.876 s to 3.451/3.451 s** across 10 alternating
