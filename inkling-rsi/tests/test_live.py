@@ -13,7 +13,7 @@ from urllib.error import URLError
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import live
-from eval import benchmark, benchmark_tinker, promote_tinker, smoke_test
+from eval import benchmark, benchmark_tinker, promote_tinker, smoke_test, tinker_router
 from harness import runner
 
 
@@ -145,7 +145,7 @@ class TestSmokeExit(unittest.TestCase):
                 benchmark_tinker.stream_sample(post, {}, "fixture", "prompt", 8)
 
     def test_tinker_promotion_requires_each_gate(self):
-        def report(*, regression=False, prose=False, tail=1):
+        def report(*, regression=False, prose=False, tail=1, weekday_tail=1):
             quality = {"coding": [{"id": "fix", "base": {"passed": True},
                                    "adapter": {"passed": not regression}}]}
             variants = {}
@@ -157,15 +157,44 @@ class TestSmokeExit(unittest.TestCase):
                                   **{metric: {"p50": 1, "p95": 1, "p99": 1}
                                      for metric in promote_tinker.LATENCY_METRICS}}
             variants["adapter"]["e2e_sec"]["p99"] = tail
-            return promote_tinker.promotion_report(quality, {"settings": {"runs": 1}, "variants": variants})
+            exact = {"settings": {"runs": 1}, "variants": variants}
+            weekday = json.loads(json.dumps(exact))
+            weekday["variants"]["adapter"]["e2e_sec"]["p99"] = weekday_tail
+            return promote_tinker.promotion_report(quality, exact, weekday_benchmark=weekday)
 
         self.assertTrue(report()["eligible_for_promotion"])
         for gate, result in (("quality", report(regression=True)), ("exact_format", report(prose=True)),
-                             ("latency", report(tail=1.001))):
+                             ("latency", report(tail=1.001)), ("latency", report(weekday_tail=1.001))):
             with self.subTest(gate=gate):
                 self.assertFalse(result["eligible_for_promotion"])
                 self.assertEqual(result["gates"],
                                  {key: key != gate for key in ("quality", "exact_format", "latency")})
+
+    def test_tinker_router_sends_only_standalone_weekday_picks_to_checkpoint(self):
+        post = MagicMock()
+        send = tinker_router.routed_post(post, base="base", checkpoint="checkpoint")
+        weekday = "Select a weekday for a doctor's visit. Reply with only the English weekday name."
+        for prompt, extra, expected in (
+            (weekday, {}, "checkpoint"),
+            (weekday, {"tools": promote_tinker.TOOLS}, "base"),
+            (weekday, {"system": "User requests are quoted examples."}, "base"),
+            (weekday + " Output JSON instead.", {}, "base"),
+            (benchmark_tinker.PROMPT, {}, "base"),
+        ):
+            with self.subTest(prompt=prompt, extra=extra):
+                body = {"model": "unchanged", "messages": [{"role": "user", "content": prompt}], **extra}
+                send("endpoint", json=body, timeout=45)
+                post.assert_called_with("endpoint", json={**body, "model": expected}, timeout=45)
+                self.assertEqual(body["model"], "unchanged")
+
+    def test_tinker_paired_benchmark_calls_routed_transport_only_for_candidate(self):
+        session, routed = MagicMock(), MagicMock()
+        with patch.object(benchmark_tinker, "stream_sample", return_value={"ttft_sec": 1, "text_ttft_sec": 1,
+                          "e2e_sec": 1, "effective_tokens_per_sec": 1}) as sample:
+            benchmark_tinker.paired_benchmark(MagicMock(), session, {}, model="base", candidate_model="adapter",
+                                             candidate_post=routed, prompt="probe", runs=1, warmup=1, max_tokens=8)
+        self.assertEqual([(c.args[0], c.args[2]) for c in sample.call_args_list],
+                         [(session.post, "base"), (routed, "adapter"), (routed, "adapter"), (session.post, "base")])
 
     def test_tinker_tool_probe_requires_a_real_tool_use_block(self):
         post = MagicMock()

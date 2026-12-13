@@ -3,12 +3,17 @@
 import argparse
 import json
 import os
+import time
 from pathlib import Path
 
 if __package__:
     from .benchmark_tinker import MESSAGES_URL, MODEL, PROMPT, paired_benchmark, stream_sample
+    from .benchmark import percentiles
+    from .tinker_router import routed_post, select_model
 else:
     from benchmark_tinker import MESSAGES_URL, MODEL, PROMPT, paired_benchmark, stream_sample
+    from benchmark import percentiles
+    from tinker_router import routed_post, select_model
 
 WEEKDAY_TASKS = (Path(__file__).resolve().parents[2] / "harness-adapter-tools/python/weekday_heldout.json")
 EXACT_LIST = ", ".join(str(n) for n in range(1, 17))
@@ -55,7 +60,7 @@ def sample_tool(post, headers, model, prompt):
     return {"stop_reason": message["stop_reason"], "calls": calls}
 
 
-def evaluate_quality(post, headers, candidate):
+def evaluate_quality(post, headers, candidate, *, candidate_post=None):
     models = {"base": MODEL, "adapter": candidate}
     results = {"weekday": [], "coding": [], "tools": []}
     weekday = json.loads(WEEKDAY_TASKS.read_text(encoding="utf-8"))
@@ -69,14 +74,21 @@ def evaluate_quality(post, headers, candidate):
             row = {"id": task_id}
             for variant in (models if index % 2 == 0 else reversed(models)):
                 model = models[variant]
-                observed = (sample_tool(post, headers, model, prompt) if category == "tools"
-                            else stream_sample(post, headers, model, prompt, 256)["text"])
+                send = candidate_post if variant == "adapter" and candidate_post is not None else post
+                observed = (sample_tool(send, headers, model, prompt) if category == "tools"
+                            else stream_sample(send, headers, model, prompt, 256)["text"])
                 row[variant] = {"passed": observed == expected, "observed": observed}
             results[category].append(row)
     return results
 
 
-def promotion_report(quality, benchmark):
+def slower_metrics(benchmark):
+    variants = benchmark["variants"]
+    return [f"{metric}.{p}" for metric in LATENCY_METRICS for p in ("p50", "p95", "p99")
+            if variants["adapter"][metric][p] > variants["base"][metric][p]]
+
+
+def promotion_report(quality, benchmark, *, weekday_benchmark=None):
     scores = {category: {variant: sum(row[variant]["passed"] for row in rows)
                          for variant in ("base", "adapter")} for category, rows in quality.items()}
     regressions = [row["id"] for rows in quality.values() for row in rows
@@ -84,8 +96,9 @@ def promotion_report(quality, benchmark):
     variants = benchmark["variants"]
     exact = {name: sum(row["text"] == EXACT_LIST for row in variants[name]["samples"])
              for name in ("base", "adapter")}
-    slower = [f"{metric}.{p}" for metric in LATENCY_METRICS for p in ("p50", "p95", "p99")
-              if variants["adapter"][metric][p] > variants["base"][metric][p]]
+    slower = slower_metrics(benchmark)
+    if weekday_benchmark is not None:
+        slower += [f"weekday.{metric}" for metric in slower_metrics(weekday_benchmark)]
     gates = {
         "quality": not regressions and all(score["adapter"] > 0 for score in scores.values()),
         "exact_format": exact["adapter"] == benchmark["settings"]["runs"],
@@ -96,11 +109,37 @@ def promotion_report(quality, benchmark):
             "slower_percentiles": slower, "quality": quality, "benchmark": benchmark}
 
 
+def routing_report(checkpoint):
+    weekday = json.loads(WEEKDAY_TASKS.read_text(encoding="utf-8"))
+    cases = ([(t["prompt"], False, True) for t in weekday]
+             + [(prompt, False, False) for _, prompt, _ in CODING]
+             + [(prompt, True, False) for _, prompt, _, _ in TOOL_TASKS]
+             + [(PROMPT, False, False),
+                ("Pick a weekday for training. Reply with only the English weekday name.", False, True),
+                ("Select a weekday for a doctor's visit. Reply with only the English weekday name.", False, True),
+                ("Choose a weekday for a meeting. Give the date in JSON.", False, False),
+                ("What weekday was 2024-01-01?", False, False),
+                (weekday[0]["prompt"], True, False)])
+    def select(prompt, tools):
+        return select_model(prompt, base=MODEL, checkpoint=checkpoint, tools=tools) == checkpoint
+
+    mismatches = [prompt for prompt, tools, expected in cases if select(prompt, tools) != expected]
+    timings_us = []
+    for _ in range(1000):
+        for prompt, tools, _ in cases:
+            start = time.perf_counter_ns()
+            select(prompt, tools)
+            timings_us.append((time.perf_counter_ns() - start) / 1000)
+    return {"correct": len(cases) - len(mismatches), "total": len(cases),
+            "mismatches": mismatches, "classifier_us": percentiles(timings_us)}
+
+
 def main():
     import requests
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--candidate-model", required=True, help="Tinker sampler checkpoint")
+    parser.add_argument("--route-by-task", action="store_true", help="compare the task router rather than the bare adapter")
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--runs", type=int, default=30, help="measured pairs; at least 30")
     args = parser.parse_args()
@@ -108,14 +147,24 @@ def main():
     if not key or not args.candidate_model.startswith("tinker://") or args.runs < 30 or args.output.exists():
         parser.error("Set TINKER_API_KEY, use a sampler checkpoint, at least 30 pairs and a new output path")
     headers = {"anthropic-version": "2023-06-01", "x-api-key": key}
+    weekday_benchmark = None
     with requests.Session() as session:
-        quality = evaluate_quality(session.post, headers, args.candidate_model)
-        benchmark = paired_benchmark(requests.post, session, headers, model=MODEL, candidate_model=args.candidate_model,
-                                     prompt=PROMPT, runs=args.runs, warmup=2, max_tokens=256)
-    report = promotion_report(quality, benchmark)
+        candidate_post = (routed_post(session.post, base=MODEL, checkpoint=args.candidate_model)
+                          if args.route_by_task else None)
+        quality = evaluate_quality(session.post, headers, args.candidate_model, candidate_post=candidate_post)
+        settings = dict(model=MODEL, candidate_model=args.candidate_model, candidate_post=candidate_post,
+                        runs=args.runs, warmup=2, max_tokens=256)
+        benchmark = paired_benchmark(requests.post, session, headers, prompt=PROMPT, **settings)
+        if args.route_by_task:
+            weekday = json.loads(WEEKDAY_TASKS.read_text(encoding="utf-8"))
+            weekday_benchmark = paired_benchmark(requests.post, session, headers, prompt=weekday[0]["prompt"], **settings)
+    report = promotion_report(quality, benchmark, weekday_benchmark=weekday_benchmark)
+    if args.route_by_task:
+        report.update(routing=routing_report(args.candidate_model), weekday_benchmark=weekday_benchmark)
     with args.output.open("x", encoding="utf-8") as fp:
         json.dump(report, fp, indent=2)
-    print(json.dumps({key: value for key, value in report.items() if key not in ("quality", "benchmark")}))
+    print(json.dumps({key: value for key, value in report.items() if key not in
+                      ("quality", "benchmark", "weekday_benchmark")}))
     return 0 if report["eligible_for_promotion"] else 1
 
 
