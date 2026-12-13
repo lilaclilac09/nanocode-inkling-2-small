@@ -175,6 +175,56 @@ regressed one weekday prompt (Friday → Thursday) and was slower on all nine
 latency comparisons. These runs establish why these checkpoints were rejected,
 not that a different training recipe cannot pass.
 
+#### Task-conditioned candidate (no new training)
+
+Route only standalone weekday-choice prompts that explicitly request a weekday
+name to the original 15-step checkpoint. Coding, native tools, exact lists,
+other formats and unrecognized requests stay on base. The same policy wraps
+the candidate's hosted requests for both quality and timing, and the timed
+path includes dispatch overhead. In addition to the original exact-list
+latency comparison, the gate uses another 30 paired requests on a held-out
+weekday prompt so the adapter path cannot bypass the latency gate.
+
+From `python/`, reuse the checkpoint from `weekday-run` above:
+
+```sh
+python ../../inkling-rsi/eval/promote_tinker.py --route-by-task \
+  --candidate-model "$(python -c 'import json; print(json.load(open("weekday-run/training_metadata.json"))["checkpoint"])')" \
+  --output weekday-routing-promotion.json
+```
+
+The report's `adapter` column denotes the routed candidate in this mode, even
+when it selects base. The router is opt-in for evaluation; nothing changes in
+the local RSI router or in production.
+
+**Hosted routing results (2026-12-13):** Base → routed was **4/6 → 6/6**
+on weekdays, **3/3 → 3/3** for coding and native tool calls (each), and
+**30/30 → 30/30** for the exact list, with no task regressions. The classifier
+matched all **18/18** routing labels on the small fixture set; classification
+alone took **0.522/1.148/1.189 µs** at p50/p95/p99 (18,000 calls).
+
+| Prompt | Variant | Request TTFT (s) | First-text TTFT (s) | End-to-end (s) | Effective output tokens/s |
+|---|---|---|---|---|---|
+| Exact list | Base | 0.524/1.708/1.870 | 1.585/2.336/2.527 | 1.602/2.349/2.552 | 75.6/124.7/132.0 |
+| Exact list | Routed (base) | 0.526/1.467/1.934 | 1.473/2.334/2.599 | 1.486/2.348/2.612 | 88.0/131.0/135.5 |
+| Weekday | Base | 0.852/1.504/1.540 | 1.969/2.969/3.079 | 1.977/2.970/3.080 | 73.4/106.0/108.9 |
+| Weekday | Routed (adapter) | 1.052/1.620/1.639 | 1.052/1.620/1.639 | 1.089/1.680/4.424 | 4.3/9.3/10.8 |
+
+Timing cells are p50/p95/p99. Both weekday arms answered Friday in every
+timed response, but Tinker reported 150 output tokens per base response and
+5 per adapter response, so tokens/s does not compare equal generation work.
+The router **did not qualify**: weekday end-to-end p50 fell from 1.977 s to
+1.089 s, but p99 rose from 3.080 s to 4.424 s, and all three request TTFT
+percentiles rose. Exact-list p99 also rose even though both arms used base.
+That control shows hosted variation; the measurements do not attribute the
+tail increases to the classifier.
+
+[HarnessWeaver](https://arxiv.org/abs/2612.16328v1) uses task-conditioned
+selection too, but it composes harness components, evaluates revisions across
+rounds and reports ALFWorld/Omni-MATH. Its first-encounter macro-average
+improved from 31.5% to 56.8%. Our weekday, coding, tool-call and format probes
+measure different work and cannot establish which system performs better.
+
 **Measured rollout latency win (2026-12-12):** For four exact-answer hosted
 samples at a time, batching reduced p50 from **10.700 s to 2.457 s** (77% lower).
 The p95/p99 fell from **12.876/12.876 s to 3.451/3.451 s** across 10 alternating
