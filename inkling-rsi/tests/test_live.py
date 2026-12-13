@@ -13,7 +13,7 @@ from urllib.error import URLError
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import live
-from eval import benchmark, benchmark_tinker, smoke_test
+from eval import benchmark, benchmark_tinker, promote_tinker, smoke_test
 from harness import runner
 
 
@@ -143,6 +143,45 @@ class TestSmokeExit(unittest.TestCase):
             response.iter_lines.return_value.pop()
             with self.assertRaisesRegex(ValueError, "incomplete"):
                 benchmark_tinker.stream_sample(post, {}, "fixture", "prompt", 8)
+
+    def test_tinker_promotion_requires_each_gate(self):
+        def report(*, regression=False, prose=False, tail=1):
+            quality = {"coding": [{"id": "fix", "base": {"passed": True},
+                                   "adapter": {"passed": not regression}}]}
+            variants = {}
+            for name in ("base", "adapter"):
+                text = promote_tinker.EXACT_LIST
+                if prose and name == "adapter":
+                    text = f"Here is the list: {text}"
+                variants[name] = {"samples": [{"text": text}],
+                                  **{metric: {"p50": 1, "p95": 1, "p99": 1}
+                                     for metric in promote_tinker.LATENCY_METRICS}}
+            variants["adapter"]["e2e_sec"]["p99"] = tail
+            return promote_tinker.promotion_report(quality, {"settings": {"runs": 1}, "variants": variants})
+
+        self.assertTrue(report()["eligible_for_promotion"])
+        for gate, result in (("quality", report(regression=True)), ("exact_format", report(prose=True)),
+                             ("latency", report(tail=1.001))):
+            with self.subTest(gate=gate):
+                self.assertFalse(result["eligible_for_promotion"])
+                self.assertEqual(result["gates"],
+                                 {key: key != gate for key in ("quality", "exact_format", "latency")})
+
+    def test_tinker_tool_probe_requires_a_real_tool_use_block(self):
+        post = MagicMock()
+        post.return_value.json.return_value = {
+            "stop_reason": "end_turn",
+            "content": [{"type": "text", "text": '{"name":"read_file","input":{"path":"src/parser.py"}}'}],
+        }
+        self.assertEqual(promote_tinker.sample_tool(post, {}, "fixture", "Read the file."),
+                         {"stop_reason": "end_turn", "calls": []})
+        post.return_value.json.return_value = {
+            "stop_reason": "tool_use",
+            "content": [{"type": "tool_use", "name": "read_file", "input": {"path": "src/parser.py"}}],
+        }
+        self.assertEqual(promote_tinker.sample_tool(post, {}, "fixture", "Read the file."),
+                         {"stop_reason": "tool_use", "calls": [{"name": "read_file", "input": {"path": "src/parser.py"}}]})
+        self.assertEqual(len(post.call_args.kwargs["json"]["tools"]), 3)
 
     def test_setup_reports_both_missing_weights_and_a_dead_server(self):
         with tempfile.TemporaryDirectory() as tmp:
