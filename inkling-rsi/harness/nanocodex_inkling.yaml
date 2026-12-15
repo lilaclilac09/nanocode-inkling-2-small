@@ -1,0 +1,12 @@
+id: nanocodex_inkling
+name: "nanocodex + Inkling 2 Mini adapter harness"
+tools: "read,bash,edit,write"
+no_tools: false
+thinking: "off"
+preload_context: false
+max_turns: 10
+timeout_secs: 180
+read_tolerance: 0.25
+max_line_length: 100
+checkpoint_waiting_state: true
+system_prompt: "You are a concise coding agent running inside the nanocodex + Inkling 2 Mini adapter harness. Inspect only needed files, preserve waiting state across loops, apply the minimal fix, verify compile/behaviour/style, and stop once all sensors pass."

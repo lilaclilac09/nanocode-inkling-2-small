@@ -1,0 +1,366 @@
+{
+  "all_passed": true,
+  "model_spec": {
+    "model_id": "Inkling 2 Mini",
+    "model_revision": "fcd43a4241eb71e9f56f5f4d4bb125438cc613d9",
+    "adapter_id": "inkling-2-mini-pi",
+    "adapter_revision": "4e7750385d9ca0354f6dcdfb0cd58e1ffb30e68c",
+    "cost_per_million_input_usd": 0.3,
+    "cost_per_million_output_usd": 1.0,
+    "fingerprint": "d131a9eecef42d73"
+  },
+  "harness_id": "nanocodex_inkling",
+  "harness_fingerprint": "bd7c1e37a0d7eb5c",
+  "gate1_broken_sensors": {
+    "passed": true,
+    "cases": {
+      "compile": {
+        "verified": true,
+        "sensor_order": [
+          "compile",
+          "behaviour",
+          "style"
+        ],
+        "task_passed": false,
+        "failure_category": "sensor_compile",
+        "target_sensor_result": {
+          "name": "compile",
+          "passed": false,
+          "metrics": {
+            "files_checked": 2,
+            "python_files": 2,
+            "json_files": 0,
+            "syntax_errors": 1
+          },
+          "details": "1 syntax/compile error(s) across 2 file(s); first at calc.py:1: expected ':' (calc.py, line 1)",
+          "fix": "Fix syntax error in calc.py:1 (expected ':' (calc.py, line 1)) and re-run compile check."
+        },
+        "all_sensors_passed": {
+          "compile": false,
+          "behaviour": false,
+          "style": true
+        }
+      },
+      "behaviour": {
+        "verified": true,
+        "sensor_order": [
+          "compile",
+          "behaviour",
+          "style"
+        ],
+        "task_passed": false,
+        "failure_category": "sensor_behaviour",
+        "target_sensor_result": {
+          "name": "behaviour",
+          "passed": false,
+          "metrics": {
+            "exit_code": 1,
+            "tests_run": 1,
+            "tests_failed": 1,
+            "duration_sec": 0.055
+          },
+          "details": "verify_cmd failed with exit_code=1 (tests_run=1, tests_failed=1): FAILED (failures=1)",
+          "fix": "Run `python3 -m unittest test_calc.py` in workspace, inspect failing assertion (FAILED (failures=1)), and repair implementation."
+        },
+        "all_sensors_passed": {
+          "compile": true,
+          "behaviour": false,
+          "style": true
+        }
+      },
+      "style": {
+        "verified": true,
+        "sensor_order": [
+          "compile",
+          "behaviour",
+          "style"
+        ],
+        "task_passed": false,
+        "failure_category": "sensor_style",
+        "target_sensor_result": {
+          "name": "style",
+          "passed": false,
+          "metrics": {
+            "files_checked": 2,
+            "violations": 3,
+            "max_line_len": 116,
+            "line_len_limit": 100,
+            "by_rule": {
+              "W291": 1,
+              "E501": 1,
+              "F401": 1
+            }
+          },
+          "details": "3 style violation(s) across 2 file(s); first at calc.py:2 [W291] trailing whitespace.",
+          "fix": "Resolve 3 style violation(s) starting at calc.py:2 (W291: trailing whitespace)."
+        },
+        "all_sensors_passed": {
+          "compile": true,
+          "behaviour": true,
+          "style": false
+        }
+      }
+    }
+  },
+  "gate2_injected_drift_rho": {
+    "passed": true,
+    "read_tolerance": 0.25,
+    "clean_run": {
+      "passed": true,
+      "trusted": true,
+      "max_drift": 0.1,
+      "max_rho": 0.4,
+      "alarm": false
+    },
+    "injected_drift_run": {
+      "passed": false,
+      "trusted": false,
+      "all_output_sensors_passed": true,
+      "max_drift": 0.3,
+      "max_rho": 1.2,
+      "alarm": true,
+      "alarm_loop": 2,
+      "failure_category": "state_drift_rho",
+      "details": "STATE DRIFT ALARM at loop 2: waiting_state_drift=0.3 / read_tolerance=0.25 -> rho=1.2 >= 1.0 (max_rho=1.2). Run failed before trusting answer."
+    }
+  },
+  "gate3_ordered_benchmarks": {
+    "passed": true,
+    "benchmark_order": [
+      "terminal_bench_2_1_deepswe_1_1",
+      "swe_bench_pro_public",
+      "flex_rsi"
+    ],
+    "terminal_bench_2_1_deepswe_1_1": {
+      "runs_per_task": 3,
+      "total_trials": 15,
+      "baseline_score": 0.8,
+      "baseline_cost_per_trial_usd": 0.000294,
+      "baseline_failures": 3,
+      "paired_ci_overlap_tie_verdict": "tie",
+      "ci_95": [
+        0.0,
+        0.0
+      ]
+    },
+    "swe_bench_pro_public": {
+      "swe_bench_verified_blocked": true,
+      "tasks_count": 3,
+      "runs_per_task": 3,
+      "total_trials": 9,
+      "score": 0.666667,
+      "trials_passed": 6,
+      "trials_failed": 3,
+      "cost_per_trial_usd": 0.00035,
+      "total_cost_usd": 0.00315
+    },
+    "flex_rsi_splits": {
+      "dev": {
+        "tasks": 5,
+        "score": 0.8,
+        "failures": 1,
+        "cost_usd": 0.00147,
+        "feedback_allowed": true
+      },
+      "validation": {
+        "tasks": 3,
+        "score": 0.6667,
+        "failures": 1,
+        "cost_usd": 0.00105,
+        "feedback_allowed": false
+      },
+      "test_one_shot": {
+        "tasks": 3,
+        "score": 0.6667,
+        "failures": 1,
+        "cost_usd": 0.000482,
+        "feedback_allowed": false,
+        "second_run_blocked": true
+      }
+    }
+  },
+  "gate4_rrsi_and_editor": {
+    "passed": true,
+    "leakage_screen": {
+      "rejected_before_eval": true,
+      "matches": [
+        "benchmark_keyword:\\bterminal[-_ ]?bench\\b",
+        "hardcoded_task_id:t05",
+        "hardcoded_task_file:parse_kv.py"
+      ]
+    },
+    "noop_rollback": {
+      "decision": "rolled_back",
+      "rolled_back": true,
+      "score_delta": 0.0,
+      "baseline_sha256": "c9309d273530b8c2",
+      "final_file_sha256": "c9309d273530b8c2"
+    },
+    "cost_and_noise_gate": {
+      "accepted": false,
+      "rolled_back": true,
+      "noise_floor_passed": false,
+      "cost_rule_passed": false,
+      "tokens_delta": 2700,
+      "cost_per_trial_delta_usd": 5.4e-05
+    },
+    "historical_floor_and_pruning": {
+      "regression_rejected": true,
+      "pruned_components": [
+        {
+          "component": "preload_context",
+          "pruned_to": false,
+          "score_drop": 0.0,
+          "tokens_saved": 900
+        },
+        {
+          "component": "thinking",
+          "pruned_to": "off",
+          "score_drop": 0.0,
+          "tokens_saved": 1100
+        }
+      ]
+    },
+    "offline_rsi_cycle": {
+      "status": "pending_human_approval",
+      "changed_field": "max_turns",
+      "before_score": 0.8,
+      "after_score": 1.0,
+      "production_untouched": true
+    },
+    "editor_vs_editor": {
+      "rsi_proven": true,
+      "verdict": "rsi_proven",
+      "targets_count": 5,
+      "initial_editor_mean_gain": 0.0,
+      "evolved_editor_mean_gain": 0.44,
+      "editor_advantage_ci": {
+        "n_tasks": 5,
+        "runs_per_task": 1,
+        "mean_diff": 0.44,
+        "std_err": 0.09798,
+        "ci_95_low": 0.168009,
+        "ci_95_high": 0.711991,
+        "half_width": 0.271991,
+        "overlaps_zero": false,
+        "verdict": "candidate_wins"
+      },
+      "evolved_wins": 5,
+      "initial_wins": 0,
+      "ties": 0,
+      "initial_tokens_per_edit": 1200.0,
+      "evolved_tokens_per_edit": 850.0,
+      "tokens_per_edit_delta": -350.0,
+      "per_target": [
+        {
+          "target_id": "target_1",
+          "target_base_score": 0.4,
+          "initial_editor_score": 0.4,
+          "evolved_editor_score": 1.0,
+          "initial_gain": 0.0,
+          "evolved_gain": 0.6,
+          "editor_advantage": 0.6,
+          "initial_editor_tokens": 1200,
+          "evolved_editor_tokens": 850
+        },
+        {
+          "target_id": "target_2",
+          "target_base_score": 0.4,
+          "initial_editor_score": 0.4,
+          "evolved_editor_score": 1.0,
+          "initial_gain": 0.0,
+          "evolved_gain": 0.6,
+          "editor_advantage": 0.6,
+          "initial_editor_tokens": 1200,
+          "evolved_editor_tokens": 850
+        },
+        {
+          "target_id": "target_3",
+          "target_base_score": 0.4,
+          "initial_editor_score": 0.4,
+          "evolved_editor_score": 1.0,
+          "initial_gain": 0.0,
+          "evolved_gain": 0.6,
+          "editor_advantage": 0.6,
+          "initial_editor_tokens": 1200,
+          "evolved_editor_tokens": 850
+        },
+        {
+          "target_id": "target_4",
+          "target_base_score": 0.8,
+          "initial_editor_score": 0.8,
+          "evolved_editor_score": 1.0,
+          "initial_gain": 0.0,
+          "evolved_gain": 0.2,
+          "editor_advantage": 0.2,
+          "initial_editor_tokens": 1200,
+          "evolved_editor_tokens": 850
+        },
+        {
+          "target_id": "target_5",
+          "target_base_score": 0.8,
+          "initial_editor_score": 0.8,
+          "evolved_editor_score": 1.0,
+          "initial_gain": 0.0,
+          "evolved_gain": 0.2,
+          "editor_advantage": 0.2,
+          "initial_editor_tokens": 1200,
+          "evolved_editor_tokens": 850
+        }
+      ]
+    },
+    "frozen_improver": {
+      "improver_improved": true,
+      "initial_harness_fingerprint": "186125618955b03e",
+      "budget_rounds": 2,
+      "baseline_improver_fingerprint": "159afeab09c6",
+      "frozen_improver_fingerprint": "f4d70bc8f4c7",
+      "initial_score": 0.4,
+      "baseline_final_score": 0.4,
+      "frozen_final_score": 1.0,
+      "baseline_gain": 0.0,
+      "frozen_gain": 0.6,
+      "gain_advantage": 0.6,
+      "noise_floor": 0.05,
+      "baseline_editor_tokens": 2400,
+      "frozen_editor_tokens": 1700,
+      "details": "Restarted from H0 (186125618955b03e, score=0.4000) with budget=2 rounds: baseline_gain=+0.0000, frozen_gain=+0.6000, advantage=+0.6000 (noise_floor=0.0500) -> IMPROVER IMPROVED."
+    }
+  },
+  "gate5_visible_vs_hidden": {
+    "passed": true,
+    "hidden_feedback_blocked": true,
+    "comparison": {
+      "harness_id": "nanocodex_inkling",
+      "harness_fingerprint": "bd7c1e37a0d7eb5c",
+      "model_fingerprint": "d131a9eecef42d73",
+      "visible_tasks": 10,
+      "visible_passed": 9,
+      "visible_failed": 1,
+      "visible_score": 0.9,
+      "visible_cost_usd": 0.00191,
+      "visible_tokens": 4255,
+      "visible_cost_per_solve_usd": 0.000212,
+      "visible_max_rho": 0.24,
+      "visible_drift_alarms": 0,
+      "hidden_tasks": 6,
+      "hidden_passed": 4,
+      "hidden_failed": 2,
+      "hidden_score": 0.6667,
+      "hidden_cost_usd": 0.001532,
+      "hidden_tokens": 3275,
+      "hidden_cost_per_solve_usd": 0.000383,
+      "hidden_max_rho": 0.24,
+      "hidden_drift_alarms": 0,
+      "overfitting_gap": 0.2333,
+      "overfitting_gap_pct": 23.33
+    },
+    "markdown_table": "| Metric | Visible (Dev) | Hidden (Sealed Acceptance) | Gap / Delta |\n|---|---:|---:|---:|\n| Score | 90.0% (9/10) | 66.7% (4/6) | +23.3 pp (overfitting gap) |\n| Failures counted | 1 | 2 | +1 |\n| Total cost (USD) | $0.001910 | $0.001532 | $-0.000378 |\n| Cost / solve (USD) | $0.000212 | $0.000383 | \u2014 |\n| Total tokens | 4255 | 3275 | -980 |\n| Max state-drift rho | 0.2400 | 0.2400 | +0.0000 |\n| Drift alarms (rho >= 1) | 0 | 0 | +0 |",
+    "visible_failures_by_category": {
+      "sensor_behaviour": 1
+    },
+    "hidden_failures_by_category": {
+      "sensor_behaviour": 2
+    }
+  }
+}
