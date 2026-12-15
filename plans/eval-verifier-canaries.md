@@ -212,3 +212,81 @@ plan; implementation follows Aileen's go-ahead per step.
    double scoring cost).
 3. Whether the first qualified-set run is GRPO training or a harness-adapter
    eval-only pass, given the Shipmas/Roblox deadlines this week.
+
+## Reference recipes (TRL)
+
+Two published TRL harness-adapter recipes, added 2026-12-15 as reference
+implementations for this plan. Numbers are theirs, not ours.
+
+### Nanbeige4.3-3B in pi
+
+Source: https://trl-lib-trl-recipes.static.hf.space/recipes/harness-adapters/Nanbeige4.3-3B/index.html?task=train&platform=hf_jobs&STOP_AFTER=40
+
+- LoRA adapter trained inside pi with async GRPO, binary reward (1 for
+  passing the task's tests, 0 otherwise), no bonus for shorter answers
+  or fewer tool calls.
+- Results (base -> step-40 adapter, thinking on, one attempt per task):
+  Terminal-Bench 2.1 46.0% (40/87) -> 58.0% (51/88), a net gain of 11
+  tasks on the 86 tasks graded for both; SWE-bench Pro hard-51 35.3%
+  (18/51) -> 43.1% (22/51).
+- Output tokens fell without being rewarded: 24.6k -> 22.5k mean on the
+  34 shared Terminal-Bench solves, 61.7k -> 47.4k (-23%) on the 13
+  shared SWE-bench Pro solves.
+- Task selection matches this plan's difficulty filter: from 1,685
+  UltraTerminal (hard) tasks they removed 136 with unreliable grades,
+  144 that always passed, and 93 with no passes in at least 14
+  attempts, then prioritised the 595 of the remaining 1,312 with both
+  passes and failures. All-same-reward GRPO groups are dropped;
+  verifier failures and empty test suites are left unscored, not zeroed.
+- Training shape: LoRA rank 32, alpha 64, all attention and MLP
+  projections; 8 rollouts per task, 192 in flight; HF Jobs h200x8
+  (6 vLLM serving, 2 DDP training). Keep the 100-step schedule and stop
+  at step 40 (`STOP_AFTER=40`) — at step 40 the learning rate was still
+  1.16e-5, where a 40-step schedule would already be at 3e-6.
+- Nanbeige runs each decoder layer twice (looped), the same family trait
+  as Inkling 2 Mini; their trainer passes tree-attention indices
+  through both loops.
+
+### Inkling-2-Mini, six harnesses
+
+Source: https://trl-lib-trl-recipes.static.hf.space/recipes/harness-adapters/Inkling-2-Mini/index.html?task=train&platform=hf_jobs&HARNESS=pi&PRESET=pi-adapted
+
+- One LoRA adapter per harness (pi, Hermes, Codex, oh-my-pi, OpenCode,
+  DeepSeek Harness), reasoning effort high, temperature 1.0, paired
+  against the base model under the same harness.
+- pi adapter (step 100): Terminal-Bench 2.1 pass@3 56.2% -> 70.8%,
+  avg@3 44.2% -> 56.9%; SWE-bench Pro 66.7% -> 70.6%; output tokens
+  per solved task -40%. Hermes SWE-bench Pro pass@3 72.0% -> 84.0%;
+  OpenCode SWE-bench Pro pass@1 47.1% -> 64.7% (tokens -30%).
+- LoRA on attention projections only (q/k/v/o, experts frozen), rank 32,
+  lr 2e-5, 8 rollouts per task.
+- Unlike the Nanbeige recipe, the reward shapes efficiency directly:
+  +0.1 x clip(1 - tool calls / 30, 0, 1) - 0.2 x min(1, tokens /
+  65,536) on solved rollouts. The token reductions (-30% to -44% across
+  harnesses) are partly bought by this term, so they are not directly
+  comparable with Nanbeige's unrewarded -23%.
+- Hardware: presets run b200x4 with a 65,536-token window; the cheaper
+  effort-none default runs h200x2 with a 32,768-token window (40,960
+  OOMed the trainer on H200).
+
+### Alignment with this plan, and where our run differs
+
+- Both recipes already do the difficulty half of this plan (drop
+  always-pass / never-pass / unreliable-grade tasks, prioritise mixed
+  outcomes). Neither publishes the four-control verifier canaries
+  (reference fix = 1, second valid solution = 1, no edit = 0, broken
+  checkout = 0) as a pre-training gate; that remains this plan's
+  addition, and the ablation gap (81.2% qualified vs 67.1% unvalidated)
+  is the reason to keep it.
+- Reward shape is an open pick above (binary recommended). Nanbeige is
+  the binary-reward existence proof at our scale; Inkling-2-Mini shows
+  what an efficiency term buys in tokens. If we add one, report token
+  change as rewarded, not emergent.
+- Our run differs in three ways: canary-qualified task pool instead of
+  difficulty-filtered only; headline claim on the held-out ruler
+  (Terminal-Bench 2.1 + DeepSWE) with score and cost together, per
+  Decision 7; and a frozen, versioned task set with overlap exclusion
+  against the ruler repositories, which neither recipe documents.
+- The 44.2% -> 56.9% pi figure is the published adapter's number. Our
+  own evidence starts only when our run beats or matches it under the
+  same protocol; keep the two separate in any write-up.
