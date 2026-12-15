@@ -1,3 +1,21 @@
+---
+tags: [training, sft, lora, skill-to-weights, fireworks, inkling-2-small, inference-cost]
+status: plan-only; branch plan/skill-to-weights pushed to nanocode repo
+sequence: 2 of 4 (swarm smoke -> Fireworks skill-to-weights -> pi adapter -> multi-harness)
+cost_band: free training window on Fireworks through 2027-01-07; eval cost only
+acceptance_gate: adapter within 5 points of prompt arm, held-out 40+ questions x4, score+tokens+cost+latency, 95% CI
+depends_on: Fireworks account/key setup (unconfirmed); skill = acceptance evidence closer (locked)
+index: training-plans-index-2026-12-15.md
+---
+
+> **HANDOFF — REFERENCE / TODO (added 2026-12-15 at Aileen's request)**
+> Status: TODO, plan-only (branch `plan/skill-to-weights` pushed to nanocode repo). Any coding tool (Devin or other) picking this up: read `training-plans-index-2026-12-15.md` first, then implement from this file. Acceptance gate: adapter within 5 points of prompt arm on held-out 40+ questions x4, score+tokens+cost+latency together, 95% CI. Rules: do not push, merge, deploy, spend money, or sign up for anything without Aileen's explicit approval for that step; no Devin attribution anywhere in outputs (no 'Written by Devin', no devin.ai links, no co-author lines); report verified numbers only, flag anything unrun as unrun.
+>
+> Copy-paste prompt for another tool:
+> `Read training-plans-index-2026-12-15.md first, then implement the plan in skill-to-weights-plan-2026-12-15.md step by step. Acceptance gate: adapter within 5 points of the prompt arm, held-out 40+ questions x4, score+tokens+cost+latency with 95% CI. Local branch only; do not push/merge/deploy or spend without my explicit approval; no Devin attribution in any output. Report verified numbers and flag anything unrun.`
+
+
+
 # Skill-to-weights experiment — plan
 
 Status: PLAN ONLY. No training run, no code, nothing pushed.
