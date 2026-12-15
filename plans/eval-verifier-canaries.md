@@ -1,3 +1,21 @@
+---
+tags: [eval, verifier, canaries, difficulty-filtering, grpo, benchmark-hygiene]
+status: plan-only; branch plan/eval-verifier-canaries pushed, reference recipes added
+sequence: 0 of 4 (gate before all training; feeds pi adapter task pool)
+cost_band: negligible (screening runs only)
+acceptance_gate: four controls pass (reference=1, second valid=1, no-edit=0, broken/stale=0); mixed-outcome tasks only
+depends_on: none; open picks: binary vs partial reward, 4 vs 8 attempts, GRPO vs eval-only first run
+index: training-plans-index-2026-12-15.md
+---
+
+> **HANDOFF — REFERENCE / TODO (added 2026-12-15 at Aileen's request)**
+> Status: TODO, plan-only, sequence 0 — the gate before all training (branch `plan/eval-verifier-canaries` pushed to nanocode repo). Any coding tool (Devin or other) picking this up: read `training-plans-index-2026-12-15.md` first, then implement from this file. Acceptance gate: four controls pass (reference=1, second valid=1, no-edit=0, broken/stale=0); mixed-outcome tasks only. Rules: do not push, merge, deploy, spend money, or sign up for anything without Aileen's explicit approval for that step; no Devin attribution anywhere in outputs (no 'Written by Devin', no devin.ai links, no co-author lines); report verified numbers only, flag anything unrun as unrun.
+>
+> Copy-paste prompt for another tool:
+> `Read training-plans-index-2026-12-15.md first, then implement the plan in eval-verifier-canaries-plan-2026-12-15.md step by step. Acceptance gate: four verifier controls pass (reference=1, second valid=1, no-edit=0, broken/stale=0) and only mixed-outcome tasks enter training. Local branch only; do not push/merge/deploy or spend without my explicit approval; no Devin attribution in any output. Report verified numbers and flag anything unrun.`
+
+
+
 # Eval verifier canaries + difficulty filtering — plan
 
 Status: PLAN ONLY. No code, no training run, nothing pushed.
